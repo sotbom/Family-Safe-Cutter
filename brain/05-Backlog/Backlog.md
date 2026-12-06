@@ -13,8 +13,8 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 1. Possible defects (found by code reading on 2026-12-06)
 | ID | Item | Status | Area |
 |---|---|---|---|
-| B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. | to-verify | [[Preview-System]] |
-| B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Tk calls from a worker are not safe. | to-verify | [[Threading-and-UI-Queue]] |
+| B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. Since B-27, only without mpv (PNG fallback). | to-verify | [[Preview-System]] |
+| B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Also `export_video` reads `quality_var` (via `get_crf`) in the worker thread. Tk calls from a worker are not safe. Since B-27, only without mpv. A test script without `mainloop` got "main thread is not in main loop" on this path. | to-verify | [[Threading-and-UI-Queue]] |
 | B-06 | Retimed subtitles lose the language and title tags (only global metadata is mapped). | to-verify | [[Subtitle-Retiming]] |
 | B-09 | `ffmpeg_override` exists, but no UI control sets it (dead code). | idea | [[FFmpeg-Discovery-and-Packaging]] |
 | B-22 | `calculate_kept_segments`: a cut that starts after the video end gives a kept segment past the end (duration 100, cut (120, 130) gives (0, 120)). Low risk: the timeline handles stay inside the video. Test: `test_cut_that_starts_after_the_end`. | to-verify | [[Timeline-and-Cuts]] |
@@ -23,7 +23,7 @@ When an item is done, move it to the "Done" table and write the session log link
 | ID | Item | Status |
 |---|---|---|
 | B-07 | Support more subtitle formats (ASS/SSA retime; keep fonts and styles). | idea |
-| B-10 | Add FFmpeg license / third-party notice to the release zip. | idea |
+| B-10 | Add FFmpeg and mpv licenses / third-party notice to the release zip. | idea |
 | B-12 | Recent files list. | idea |
 | B-13 | About dialog with version and GitHub link. | idea |
 | B-14 | Save and load a cut list (JSON project file) for a video. | idea |
@@ -32,13 +32,16 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-18 | Keep chapters, retimed to the new timeline. | idea |
 | B-19 | Split `FamilySafeCutter.py` into modules (tests exist now, see B-08 and [[ADR-006-Standard-Library-Unittest]]). | idea |
 | B-20 | Installer (Inno Setup) or onefile build. | idea |
-| B-26 | PLAY AROUND CUT: an option to remove the cut in the clip, so the user hears the join as in the export. | idea |
+| B-28 | Out-of-memory export: show a clear message ("the PC ran out of memory; close programs or restart") when the FFmpeg error has `Cannot allocate memory` or `malloc ... failed`. The handler is in `poll_ui_queue` (not protected). | idea |
+| B-29 | Use fewer video encoder threads (for example `-threads:v 4`): export peak memory 1.27 GB → 0.87 GB, a bit slower. Changes the protected export command ([[ADR-001-Keep-V3-Export-Pipeline]]). | idea |
+| B-30 | Tie mpv to the app with a Windows job object, so mpv stops when the app crashes or is killed. | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
-| B-15 | `▶ PLAY AROUND CUT` (button and double-click): FFmpeg makes an MP4 clip of the original video, 3 s before to 3 s after the selected cut. The default media player opens it. Clips go to `%TEMP%`, and the app deletes them. | [[2026-12-06-Cut-Clip-Preview]] |
+| B-27 | In-app player: bundled mpv in the player panel, with sound and subtitles. Keys Space, D / F (one frame), C (cut start, then cut end), Esc, S. Red overlay in cuts. Playhead on the timeline. Larger player. Replaces B-15. B-26 (idea for the B-15 clip) is closed. | [[2026-12-06-In-App-Player]] |
+| B-15 | `▶ PLAY AROUND CUT`: clip in the default media player. Merged in pull request #7, then replaced by the in-app player (B-27) on the same day. | [[2026-12-06-Cut-Clip-Preview]] |
 | B-11 | OPEN FOLDER button in the status bar. It is enabled after "EXPORT COMPLETE". It opens Explorer and selects the new file. If the file is gone, it opens the folder. | [[2026-12-06-Open-Output-Folder]] |
 | B-03 | Confirmed and fixed: with a console, FFmpeg continued after cancel. Without a console, the partial output file stayed. Now `terminate_process` kills FFmpeg and waits for the exit. | [[2026-12-06-Cancel-Export]] |
 | B-02 | Confirmed and fixed: MP4/MOV export failed with SRT subtitles and with font attachments. Now MP4/MOV output uses `mov_text` and skips attachments. MKV does not change. | [[2026-12-06-MP4-Subtitles]] |

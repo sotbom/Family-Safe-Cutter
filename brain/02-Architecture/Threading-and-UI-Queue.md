@@ -13,12 +13,12 @@ Tkinter is not thread-safe. Only the main thread changes widgets.
 ## 2. Threads
 | Thread | Started by | Work |
 |---|---|---|
-| Main | `main()` | Tk event loop, `poll_ui_queue` every 100 ms. |
+| Main | `main()` | Tk event loop, `poll_ui_queue` every 30 ms. |
 | Probe | `choose_input` | `probe_media` (ffprobe). |
 | Preview wait | `generate_preview` | Waits for the preview FFmpeg process. |
 | Export | `start_export` | `export_video`. |
 | Stderr reader | `export_video` | `read_stderr`. |
-| Cut clip | `play_selected_cut` | `render_cut_clip` (FFmpeg clip for PLAY AROUND CUT, B-15). |
+| Player IPC | `start_player` | `player_ipc_loop`: the only thread that reads and writes the mpv pipe (B-27). |
 
 All worker threads are daemon threads.
 
@@ -31,11 +31,17 @@ All worker threads are daemon threads.
 | `status` | text | Status bar text. |
 | `success` | output path | Set `last_output_file`, enable OPEN FOLDER, "EXPORT COMPLETE" dialog. |
 | `error` | text | Error dialog. |
-| `clip_ready` | clip path | Enable PLAY AROUND CUT, open the clip with `os.startfile`. |
-| `clip_error` | text | Enable PLAY AROUND CUT, error dialog. |
+| `player_ready` | None | `on_player_ready`: MPV ONLINE, load the open video. |
+| `player_state` | dict: position, paused, fps | `on_player_state`: playhead text and line, red overlay. |
+| `player_error` | text | `on_player_error`: MPV ERROR, PNG preview fallback. |
 | `finished` | None | Enable EXPORT, disable CANCEL. |
 
 ## 4. How to add a message
 1. In the worker, call `self.ui_queue.put(("my_type", value))`.
 2. In `poll_ui_queue`, add an `elif message_type == "my_type":` branch.
 3. Do not call widget methods in the worker.
+
+## 5. Main thread → player thread
+The main thread does not write to the mpv pipe. It calls `player_command(args)`, which puts the command into `self.player_commands` (a `queue.Queue`).
+The player thread sends the commands in order (only the last seek of a group) and then reads the position.
+Reason: on Windows, one pipe handle cannot read in one thread and write in another thread at the same time.

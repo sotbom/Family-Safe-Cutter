@@ -20,13 +20,13 @@ SUPPORTED_VIDEO_TYPES = (
     "*.mkv *.mp4 *.mov *.m4v *.webm *.avi *.ts"
 )
 
-# PLAY AROUND CUT (B-15): seconds of video before and after
-# the cut in the clip.
-CUT_CLIP_PADDING = 3.0
+# PLAYER (B-27): a double-click on a cut moves the player to
+# this many seconds before the cut.
+JUMP_BEFORE_CUT = 3.0
 
-# Folder for the cut clips, in the Windows temp folder.
-# Not beside the video (see backlog B-04).
-CUT_CLIP_FOLDER = "FamilySafeCutter-clips"
+# PLAYER (B-27): how often the player thread asks mpv for the
+# playback position, in seconds.
+PLAYER_POLL_INTERVAL = 0.04
 
 
 # ============================================================
@@ -48,6 +48,8 @@ TEXT_DIM = "#71977E"
 RED = "#FF5264"
 RED_DARK = "#4D1820"
 
+PLAYHEAD = "#FFC04D"
+
 WHITE = "#FFFFFF"
 BLACK = "#000000"
 
@@ -64,7 +66,17 @@ class FamilySafeCutter:
         self.root.title(APP_TITLE)
         self.root.iconbitmap(self.get_icon_path())
 
-        self.root.geometry("1120x850")
+        # B-27: the player is larger, but the window must fit
+        # the screen (for example 1536 x 960 at 125 % scaling).
+        window_height, self.preview_height = (
+            self.window_layout(
+                self.root.winfo_screenheight()
+            )
+        )
+
+        self.root.geometry(
+            f"1180x{window_height}"
+        )
         self.root.minsize(900, 680)
 
         self.input_file = ""
@@ -118,17 +130,54 @@ class FamilySafeCutter:
         self.last_output_file = ""
 
         # ----------------------------------------------------
-        # CUT CLIP STATE (B-15)
+        # PLAYER STATE (B-27)
         # ----------------------------------------------------
 
-        self.clip_process = None
-        self.clip_worker = None
+        # mpv.exe process and the thread that talks to it.
+        self.player_process = None
+        self.player_thread = None
+
+        # Main thread -> player thread commands.
+        self.player_commands = queue.Queue()
+        self.player_stop = threading.Event()
+
+        # True when the IPC connection to mpv works.
+        self.player_ready = False
+
+        # Last position (seconds) and pause state from mpv.
+        self.player_position = None
+        self.player_paused = True
+
+        # Frames per second from mpv, and the last D/F target
+        # (quick presses add up from it).
+        self.player_fps = None
+        self.step_target = None
+        self.step_time = 0.0
+
+        # Player position before an export unloads the video
+        # (to free memory). None = nothing to reload.
+        self.player_resume_position = None
+
+        # First C press: the cut start, until the second C.
+        self.pending_cut_start = None
+
+        # Cut number that the red overlay shows now.
+        self.overlay_cut = None
+        self.overlay_dirty = True
 
         self.build_ui()
+        self.install_player_keys()
         self.check_ffmpeg()
 
+        # Start mpv after the window is on the screen
+        # (mpv needs the window id of the video frame).
         self.root.after(
-            100,
+            300,
+            self.start_player
+        )
+
+        self.root.after(
+            30,
             self.poll_ui_queue
         )
 
@@ -156,6 +205,33 @@ class FamilySafeCutter:
         return os.path.join(
             bundle_dir,
             "icon.ico"
+        )
+
+    @staticmethod
+    def window_layout(screen_height):
+
+        """
+        Return (window height, player height) for a screen
+        height in pixels. Tall screens get a 480 px player.
+        Smaller screens get a 400 px player and a window that
+        leaves space for the taskbar. The timeline must be
+        visible below the player.
+        """
+
+        window_height = max(
+            680,
+            min(980, screen_height - 70)
+        )
+
+        preview_height = (
+            480
+            if screen_height >= 1050
+            else 400
+        )
+
+        return (
+            window_height,
+            preview_height
         )
 
     @staticmethod
@@ -585,6 +661,14 @@ class FamilySafeCutter:
             value="FFPROBE  ● CHECKING"
         )
 
+        self.mpv_status = tk.StringVar(
+            value="MPV  ● CHECKING"
+        )
+
+        self.player_time_var = tk.StringVar(
+            value="PLAYHEAD // --:--:--.---"
+        )
+
         self.duration_var = tk.StringVar(
             value="DURATION // --:--:--.---"
         )
@@ -781,7 +865,7 @@ class FamilySafeCutter:
 
         preview_frame = ttk.LabelFrame(
             content,
-            text="[ 02 // FRAME PREVIEW ]",
+            text="[ 02 // PLAYER ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -794,7 +878,7 @@ class FamilySafeCutter:
         preview_holder = tk.Frame(
             preview_frame,
             bg="#050805",
-            height=350,
+            height=self.preview_height,
             highlightthickness=1,
             highlightbackground=BORDER
         )
@@ -805,6 +889,27 @@ class FamilySafeCutter:
 
         preview_holder.pack_propagate(False)
 
+        # mpv draws the video into this frame (B-27).
+        self.video_frame = tk.Frame(
+            preview_holder,
+            bg=BLACK
+        )
+
+        self.video_frame.place(
+            relx=0,
+            rely=0,
+            relwidth=1,
+            relheight=1
+        )
+
+        # A new player size needs a new red overlay size.
+        self.video_frame.bind(
+            "<Configure>",
+            self.on_video_resize
+        )
+
+        # Text messages, and the PNG preview when mpv is
+        # missing. It covers the video frame when visible.
         self.preview_label = tk.Label(
             preview_holder,
             text="NO MEDIA LOADED",
@@ -813,9 +918,8 @@ class FamilySafeCutter:
             font=("Cascadia Mono", 11)
         )
 
-        self.preview_label.pack(
-            fill="both",
-            expand=True
+        self.show_preview_message(
+            "NO MEDIA LOADED"
         )
 
         preview_info = ttk.Frame(
@@ -843,6 +947,30 @@ class FamilySafeCutter:
             font=("Cascadia Mono", 9)
         ).pack(
             side="right"
+        )
+
+        ttk.Label(
+            preview_info,
+            textvariable=self.player_time_var,
+            foreground=PLAYHEAD,
+            font=("Cascadia Mono", 10)
+        ).pack(
+            side="left",
+            padx=(24, 0)
+        )
+
+        ttk.Label(
+            preview_frame,
+            text=(
+                "SPACE PLAY/PAUSE  //  D / F  ONE FRAME "
+                "BACK / FORWARD  //  C  CUT START, C AGAIN "
+                "CUT END  //  ESC  CANCEL  //  S  SUBTITLES"
+            ),
+            foreground=TEXT_DIM,
+            font=("Cascadia Mono", 8)
+        ).pack(
+            anchor="w",
+            pady=(6, 0)
         )
 
         # ====================================================
@@ -1070,21 +1198,11 @@ class FamilySafeCutter:
             padx=8
         )
 
-        # B-15: play the original video around the
-        # selected cut. Double-click on a cut does the same.
-        self.play_clip_button = ttk.Button(
-            cut_buttons,
-            text="\u25b6 PLAY AROUND CUT",
-            command=self.play_selected_cut
-        )
-
-        self.play_clip_button.pack(
-            side="left"
-        )
-
+        # B-27: double-click on a cut moves the player to
+        # JUMP_BEFORE_CUT seconds before it.
         self.cut_list.bind(
             "<Double-Button-1>",
-            lambda event: self.play_selected_cut()
+            lambda event: self.jump_to_selected_cut()
         )
 
         # ====================================================
@@ -1278,6 +1396,17 @@ class FamilySafeCutter:
             padx=8
         )
 
+        tk.Label(
+            status_row,
+            textvariable=self.mpv_status,
+            bg="#050805",
+            fg=GREEN_DIM,
+            font=("Cascadia Mono", 8)
+        ).pack(
+            side="left",
+            padx=8
+        )
+
         self.cancel_button = ttk.Button(
             status_row,
             text="CANCEL",
@@ -1388,10 +1517,22 @@ class FamilySafeCutter:
         self.start_time = 0.0
         self.end_time = 0.0
 
-        self.preview_label.configure(
-            image="",
-            text="READING MEDIA..."
+        self.show_preview_message(
+            "READING MEDIA..."
         )
+
+        self.pending_cut_start = None
+        self.player_position = None
+
+        if self.player_ready:
+
+            self.player_command(
+                ["loadfile", path, "replace"]
+            )
+
+            self.player_command(
+                ["set_property", "pause", True]
+            )
 
         self.status_var.set(
             "PROBING MEDIA STREAMS..."
@@ -1807,6 +1948,51 @@ class FamilySafeCutter:
             dash=(3, 3)
         )
 
+        self.draw_playhead()
+
+    def draw_playhead(self):
+
+        """Draw only the player position line (B-27)."""
+
+        self.timeline.delete(
+            "playhead"
+        )
+
+        if (
+            self.duration <= 0
+            or self.player_position is None
+        ):
+            return
+
+        x = self.timeline_x_from_time(
+            min(
+                self.player_position,
+                self.duration
+            )
+        )
+
+        self.timeline.create_line(
+            x,
+            8,
+            x,
+            82,
+            fill=PLAYHEAD,
+            width=2,
+            tags="playhead"
+        )
+
+        self.timeline.create_polygon(
+            x - 6,
+            2,
+            x + 6,
+            2,
+            x,
+            10,
+            fill=PLAYHEAD,
+            outline="",
+            tags="playhead"
+        )
+
     def nearest_handle(self, x):
 
         sx = self.timeline_x_from_time(
@@ -1898,7 +2084,19 @@ class FamilySafeCutter:
 
     def timeline_mouse_up(self, event):
 
+        was_dragging = self.dragging
+
         self.dragging = False
+
+        # While dragging, the player seeks to key frames
+        # (fast). Now go to the exact time.
+        if was_dragging and self.duration > 0:
+
+            self.request_preview(
+                self.start_time
+                if self.active_handle == "start"
+                else self.end_time
+            )
 
     def timeline_mouse_move(self, event):
 
@@ -1997,6 +2195,24 @@ class FamilySafeCutter:
     def request_preview(self, seconds):
 
         if not self.input_file:
+            return
+
+        # B-27: the player is off during an export. Do not
+        # start the PNG preview (FFmpeg) then.
+        if self.player_resume_position is not None:
+            return
+
+        # B-27: with mpv, the player shows the frame.
+        # The PNG preview below is only the fallback.
+        if self.player_ready:
+
+            self.step_target = None
+
+            self.player_seek(
+                seconds,
+                exact=not self.dragging
+            )
+
             return
 
         if self.preview_job:
@@ -2123,6 +2339,26 @@ class FamilySafeCutter:
         except Exception:
 
             pass
+
+    def show_preview_message(self, text):
+
+        self.preview_label.configure(
+            image="",
+            text=text
+        )
+
+        self.preview_label.place(
+            relx=0,
+            rely=0,
+            relwidth=1,
+            relheight=1
+        )
+
+        self.preview_label.lift()
+
+    def hide_preview_message(self):
+
+        self.preview_label.place_forget()
 
     def show_preview(self, path):
 
@@ -2277,6 +2513,10 @@ class FamilySafeCutter:
                 )
             )
 
+        # The cuts changed: the red overlay must update.
+        self.overlay_dirty = True
+        self.update_cut_overlay()
+
     def remove_selected_cut(self):
 
         selected = list(
@@ -2320,219 +2560,1107 @@ class FamilySafeCutter:
         )
 
     # ========================================================
-    # CUT CLIP (B-15)
+    # PLAYER (B-27)
     # ========================================================
+    #
+    # mpv.exe (in assets/) draws the video, with sound and
+    # subtitles, into self.video_frame (option --wid).
+    # The app controls mpv with JSON commands on a Windows
+    # named pipe (mpv option --input-ipc-server).
+    #
+    # Only ONE thread (player_ipc_loop) reads and writes the
+    # pipe. The main thread puts commands into
+    # self.player_commands. The player thread sends
+    # "player_ready", "player_state" and "player_error" to
+    # self.ui_queue. It never touches Tk widgets.
 
-    def cut_clip_range(
-        self,
-        cut,
-        padding=CUT_CLIP_PADDING
+    def find_mpv(self):
+
+        return self.find_executable(
+            "mpv"
+        )
+
+    @staticmethod
+    def player_pipe_name(pid):
+
+        return (
+            "\\\\.\\pipe\\familysafecutter-"
+            + str(pid)
+        )
+
+    @staticmethod
+    def build_player_command(mpv, wid, pipe_name):
+
+        """The command line that starts the embedded mpv."""
+
+        return [
+            mpv,
+
+            # Draw into our window.
+            f"--wid={wid}",
+
+            # Ignore the user's own mpv settings and scripts.
+            "--no-config",
+            "--load-scripts=no",
+            "--ytdl=no",
+
+            # Wait for files; keep the last frame at the end.
+            "--idle=yes",
+            "--force-window=yes",
+            "--keep-open=always",
+            "--pause",
+
+            # No mpv keys, mouse or on-screen controls:
+            # the app handles all keys.
+            "--no-terminal",
+            "--osc=no",
+            "--osd-level=1",
+            "--input-default-bindings=no",
+            "--input-vo-keyboard=no",
+            "--input-cursor=no",
+            "--cursor-autohide=no",
+
+            # Exact frame seeks. Always show the first subtitle
+            # track (with "auto", mpv shows only tracks with the
+            # "default" flag).
+            "--hr-seek=yes",
+            "--sid=1",
+            "--hwdec=auto-safe",
+
+            "--osd-font=Cascadia Mono",
+
+            f"--input-ipc-server={pipe_name}"
+        ]
+
+    @staticmethod
+    def build_ipc_command(args, request_id):
+
+        """
+        One mpv JSON IPC command as bytes (one line).
+        args is a list (["seek", "12.000", "absolute"])
+        or a dict with named arguments ({"name": ...}).
+        """
+
+        return (
+            json.dumps(
+                {
+                    "command": args,
+                    "request_id": request_id
+                }
+            )
+            + "\n"
+        ).encode("utf-8")
+
+    @staticmethod
+    def coalesce_player_commands(commands):
+
+        """
+        Keep only the last "seek" of a group of commands.
+        A mouse drag makes many seeks; only the last one
+        matters. Other commands keep their order.
+        """
+
+        def is_seek(command):
+
+            return (
+                isinstance(command, list)
+                and bool(command)
+                and command[0] == "seek"
+            )
+
+        seek_positions = [
+            index
+            for index, command in enumerate(commands)
+            if is_seek(command)
+        ]
+
+        if len(seek_positions) <= 1:
+            return list(commands)
+
+        last_seek = seek_positions[-1]
+
+        return [
+            command
+            for index, command in enumerate(commands)
+            if not is_seek(command)
+            or index == last_seek
+        ]
+
+    @staticmethod
+    def next_cut_mark(
+        pending_start,
+        position,
+        minimum=0.01
     ):
 
         """
-        Return (clip_start, clip_end) in seconds:
-        `padding` seconds before the cut start to `padding`
-        seconds after the cut end. The clip stays inside
-        0 and the video duration. Other cuts are not removed:
-        the clip shows the original video.
+        Logic of the C key.
+        - No START yet        -> ("start", position)
+        - START, later END    -> ("cut", (start, end))
+        - END not after START -> ("ignore", pending_start)
         """
 
-        start, end = cut
+        if pending_start is None:
 
-        clip_start = max(
-            0.0,
-            float(start) - padding
-        )
+            return (
+                "start",
+                position
+            )
 
-        clip_end = float(end) + padding
+        if position - pending_start >= minimum:
 
-        if self.duration > 0:
-
-            clip_end = min(
-                self.duration,
-                clip_end
+            return (
+                "cut",
+                (
+                    pending_start,
+                    position
+                )
             )
 
         return (
-            clip_start,
-            clip_end
+            "ignore",
+            pending_start
         )
 
-    def build_cut_clip_command(
-        self,
-        ffmpeg,
-        clip_start,
-        clip_end,
-        output_path
+    @staticmethod
+    def frame_step_target(
+        position,
+        fps,
+        frames,
+        duration
     ):
 
         """
-        FFmpeg command for a short MP4 clip of the original
-        video. All -i inputs first, then maps and codecs.
-        Fast settings: the clip is only for a check.
+        Time of the frame `frames` frames after (or before,
+        if negative) the frame at `position`. It uses the
+        frame grid n / fps, so the result is a frame start.
+        The result stays inside 0 and the duration.
         """
 
-        command = [
-            ffmpeg,
-            "-hide_banner",
-            "-loglevel",
-            "error",
+        if not fps or fps <= 0:
+            fps = 25.0
 
-            "-ss",
-            f"{clip_start:.3f}",
+        frame = round(position * fps) + frames
 
-            "-i",
-            self.input_file,
+        frame = max(0, frame)
 
-            "-t",
-            f"{clip_end - clip_start:.3f}",
+        target = frame / fps
 
-            "-map",
-            "0:v:0"
-        ]
+        if duration > 0:
 
-        if self.audio_streams:
+            target = min(
+                target,
+                duration
+            )
 
-            # The first audio stream (usually the default).
-            command += [
-                "-map",
-                f"0:{self.audio_streams[0]['index']}",
-                "-c:a",
-                "aac",
-                "-b:a",
-                "192k"
-            ]
+        return target
 
-        else:
+    def cut_at(self, position):
 
-            command += [
-                "-an"
-            ]
+        """Index of the cut that contains position, or None."""
 
-        command += [
-            "-sn",
-            "-dn",
+        if position is None:
+            return None
 
-            "-vf",
-            "scale='min(1280,iw)':-2",
+        for index, (start, end) in enumerate(
+            self.cuts
+        ):
 
-            "-c:v",
-            "libx264",
-            "-preset",
-            "ultrafast",
-            "-crf",
-            "23",
-            "-pix_fmt",
-            "yuv420p",
+            if start <= position < end:
+                return index
 
-            "-movflags",
-            "+faststart",
-
-            "-y",
-            output_path
-        ]
-
-        return command
+        return None
 
     @staticmethod
-    def get_clip_dir():
-
-        return os.path.join(
-            tempfile.gettempdir(),
-            CUT_CLIP_FOLDER
-        )
-
-    def cleanup_cut_clips(self):
+    def player_environment():
 
         """
-        Delete old clips. A clip that is open in a media
-        player is locked: skip it, the next cleanup
-        deletes it.
+        Environment for mpv. The app window uses Windows
+        display scaling ("DPI unaware"). mpv is DPI aware, so
+        at 125 % or 150 % scaling its picture is too big and
+        moved inside our frame. The compatibility layer
+        DPIUNAWARE makes mpv use the same scaling as the app.
         """
 
-        clip_dir = self.get_clip_dir()
+        env = dict(os.environ)
 
-        if not os.path.isdir(clip_dir):
+        env["__COMPAT_LAYER"] = "DPIUNAWARE"
+
+        return env
+
+    def start_player(self):
+
+        mpv = self.find_mpv()
+
+        if not mpv or os.name != "nt":
+
+            self.mpv_status.set(
+                "MPV  ● MISSING"
+            )
+
             return
 
-        for name in os.listdir(clip_dir):
+        self.root.update_idletasks()
 
-            if not (
-                name.startswith("cut-clip-")
-                and name.endswith(".mp4")
+        pipe_name = self.player_pipe_name(
+            os.getpid()
+        )
+
+        command = self.build_player_command(
+            mpv,
+            self.video_frame.winfo_id(),
+            pipe_name
+        )
+
+        try:
+
+            self.player_process = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                env=self.player_environment(),
+                **self.subprocess_kwargs()
+            )
+
+        except Exception:
+
+            self.player_process = None
+
+            self.mpv_status.set(
+                "MPV  ● ERROR"
+            )
+
+            return
+
+        self.mpv_status.set(
+            "MPV  ● STARTING"
+        )
+
+        self.player_thread = threading.Thread(
+            target=self.player_ipc_loop,
+            args=(
+                pipe_name,
+                self.player_process
+            ),
+            daemon=True
+        )
+
+        self.player_thread.start()
+
+    def player_ipc_loop(self, pipe_name, process):
+
+        """Worker thread: the only user of the mpv pipe."""
+
+        pipe = None
+
+        deadline = time.monotonic() + 10
+
+        while pipe is None:
+
+            if (
+                self.player_stop.is_set()
+                or process.poll() is not None
             ):
-                continue
+
+                self.ui_queue.put(
+                    (
+                        "player_error",
+                        "mpv stopped before it was ready."
+                    )
+                )
+
+                return
 
             try:
 
-                os.remove(
-                    os.path.join(
-                        clip_dir,
-                        name
-                    )
+                pipe = open(
+                    pipe_name,
+                    "r+b",
+                    buffering=0
                 )
 
             except OSError:
 
-                pass
+                if time.monotonic() > deadline:
+
+                    self.ui_queue.put(
+                        (
+                            "player_error",
+                            "No connection to mpv."
+                        )
+                    )
+
+                    return
+
+                time.sleep(0.05)
+
+        buffer = b""
+        request_id = 0
+
+        def request(args):
+
+            nonlocal buffer, request_id
+
+            request_id += 1
+
+            pipe.write(
+                self.build_ipc_command(
+                    args,
+                    request_id
+                )
+            )
+
+            # mpv also sends events. Read lines until the
+            # reply to this request comes.
+            while True:
+
+                while b"\n" not in buffer:
+
+                    chunk = pipe.read(65536)
+
+                    if not chunk:
+
+                        raise EOFError(
+                            "mpv closed the connection."
+                        )
+
+                    buffer += chunk
+
+                line, buffer = buffer.split(
+                    b"\n",
+                    1
+                )
+
+                try:
+
+                    reply = json.loads(line)
+
+                except ValueError:
+
+                    continue
+
+                if reply.get("request_id") == request_id:
+                    return reply
+
+        self.ui_queue.put(
+            (
+                "player_ready",
+                None
+            )
+        )
+
+        last_state = None
 
         try:
 
-            os.rmdir(clip_dir)
+            while not self.player_stop.is_set():
 
-        except OSError:
+                commands = []
 
-            pass
+                try:
 
-    def play_selected_cut(self):
+                    commands.append(
+                        self.player_commands.get(
+                            timeout=PLAYER_POLL_INTERVAL
+                        )
+                    )
 
-        if (
-            self.clip_worker
-            and self.clip_worker.is_alive()
-        ):
+                    while True:
+
+                        commands.append(
+                            self.player_commands.get_nowait()
+                        )
+
+                except queue.Empty:
+
+                    pass
+
+                for command in self.coalesce_player_commands(
+                    commands
+                ):
+
+                    if command == ["quit"]:
+
+                        # mpv closes the pipe; that is not
+                        # an error. End the thread quietly.
+                        try:
+
+                            request(command)
+
+                        except Exception:
+
+                            pass
+
+                        return
+
+                    request(command)
+
+                position = request(
+                    ["get_property", "time-pos"]
+                ).get("data")
+
+                paused = request(
+                    ["get_property", "pause"]
+                ).get("data")
+
+                fps = request(
+                    ["get_property", "container-fps"]
+                ).get("data")
+
+                state = (
+                    position,
+                    paused,
+                    fps
+                )
+
+                if state != last_state:
+
+                    last_state = state
+
+                    self.ui_queue.put(
+                        (
+                            "player_state",
+                            {
+                                "position": position,
+                                "paused": paused,
+                                "fps": fps
+                            }
+                        )
+                    )
+
+        except Exception as exc:
+
+            if not self.player_stop.is_set():
+
+                self.ui_queue.put(
+                    (
+                        "player_error",
+                        str(exc)
+                    )
+                )
+
+        finally:
+
+            try:
+
+                pipe.close()
+
+            except Exception:
+
+                pass
+
+    def stop_player(self):
+
+        """Close mpv (main thread, when the app closes)."""
+
+        process = self.player_process
+
+        if not process:
             return
 
-        if (
+        if self.player_ready:
+
+            self.player_commands.put(
+                ["quit"]
+            )
+
+            if self.player_thread:
+
+                self.player_thread.join(
+                    timeout=1.5
+                )
+
+        self.player_stop.set()
+
+        self.player_ready = False
+
+        try:
+
+            process.wait(timeout=1)
+
+        except Exception:
+
+            try:
+
+                process.kill()
+                process.wait(timeout=5)
+
+            except Exception:
+
+                pass
+
+        self.player_process = None
+
+    def player_command(self, args):
+
+        """Send a command to mpv (thread safe)."""
+
+        if self.player_ready:
+
+            self.player_commands.put(
+                args
+            )
+
+    def player_seek(self, seconds, exact=True):
+
+        self.player_command(
+            [
+                "seek",
+                f"{max(0.0, seconds):.6f}",
+                (
+                    "absolute+exact"
+                    if exact
+                    else "absolute+keyframes"
+                )
+            ]
+        )
+
+    def player_offline_message(self):
+
+        if self.player_ready:
+
+            self.status_var.set(
+                "LOAD A VIDEO FIRST"
+            )
+
+        else:
+
+            self.status_var.set(
+                "PLAYER OFFLINE // "
+                "mpv.exe NOT FOUND OR NOT STARTED"
+            )
+
+    def export_is_running(self):
+
+        return bool(
             self.worker
             and self.worker.is_alive()
+        )
+
+    def player_has_media(self):
+
+        if self.export_is_running():
+
+            self.status_var.set(
+                "EXPORT RUNNING // PLAYER IS OFF TO SAVE MEMORY"
+            )
+
+            return False
+
+        if (
+            self.player_ready
+            and self.duration > 0
+        ):
+            return True
+
+        self.player_offline_message()
+
+        return False
+
+    # --------------------------------------------------------
+    # PLAYER: FREE MEMORY DURING EXPORT
+    # --------------------------------------------------------
+
+    @staticmethod
+    def build_resume_command(path, position):
+
+        """
+        mpv command: load the video again, paused, at
+        `position` seconds (one command, named arguments).
+        """
+
+        return {
+            "name": "loadfile",
+            "url": path,
+            "flags": "replace",
+            "options": (
+                f"start={max(0.0, position):.6f},"
+                "pause=yes"
+            )
+        }
+
+    def unload_player_for_export(self):
+
+        """
+        The export can need more than 1 GB of memory, and
+        mpv uses about 250 MB (renderer, decoder, buffers).
+        Only unloading the file frees about 10 % of that, so
+        mpv closes during the export and starts again after
+        it, at the same frame.
+        """
+
+        if not (
+            self.player_ready
+            and self.input_file
+        ):
+            return
+
+        position = self.player_position or 0.0
+
+        # Go back to the start of the frame on the screen.
+        self.player_resume_position = self.frame_step_target(
+            position,
+            self.player_fps,
+            0,
+            self.duration
+        )
+
+        self.pending_cut_start = None
+
+        self.overlay_cut = None
+        self.overlay_dirty = True
+
+        self.stop_player()
+
+        self.mpv_status.set(
+            "MPV  ● OFF (EXPORT)"
+        )
+
+        self.show_preview_message(
+            "EXPORTING // PLAYER IS OFF TO SAVE MEMORY"
+        )
+
+    def reload_player_after_export(self):
+
+        """
+        Start mpv again. on_player_ready loads the video at
+        player_resume_position.
+        """
+
+        if self.player_resume_position is None:
+            return
+
+        # Fresh stop flag and command queue for the new mpv.
+        self.player_stop = threading.Event()
+        self.player_commands = queue.Queue()
+
+        self.show_preview_message(
+            "STARTING PLAYER..."
+        )
+
+        self.start_player()
+
+        if self.player_process is None:
+
+            self.player_resume_position = None
+
+    # --------------------------------------------------------
+    # PLAYER: QUEUE MESSAGES (main thread)
+    # --------------------------------------------------------
+
+    def on_player_ready(self):
+
+        self.player_ready = True
+
+        self.mpv_status.set(
+            "MPV  ● ONLINE"
+        )
+
+        # A video was opened before mpv was ready, or mpv
+        # starts again after an export.
+        if self.input_file:
+
+            if self.player_resume_position is not None:
+
+                self.player_command(
+                    self.build_resume_command(
+                        self.input_file,
+                        self.player_resume_position
+                    )
+                )
+
+            else:
+
+                self.player_command(
+                    ["loadfile", self.input_file, "replace"]
+                )
+
+            if self.duration > 0:
+
+                self.hide_preview_message()
+
+        self.player_resume_position = None
+
+        self.overlay_dirty = True
+
+    def on_player_state(self, value):
+
+        position = value.get(
+            "position"
+        )
+
+        self.player_paused = bool(
+            value.get("paused")
+        )
+
+        if value.get("fps"):
+
+            self.player_fps = float(
+                value["fps"]
+            )
+
+        if position is None:
+            return
+
+        self.player_position = float(
+            position
+        )
+
+        self.player_time_var.set(
+            "PLAYHEAD // "
+            + self.format_time(
+                self.player_position
+            )
+            + (
+                "  // PAUSED"
+                if self.player_paused
+                else "  // PLAYING"
+            )
+        )
+
+        self.draw_playhead()
+
+        self.update_cut_overlay()
+
+    def on_player_error(self, text):
+
+        self.player_ready = False
+
+        self.mpv_status.set(
+            "MPV  ● ERROR"
+        )
+
+        self.status_var.set(
+            "PLAYER ERROR // FRAME PREVIEW ONLY"
+        )
+
+        if self.input_file:
+
+            self.show_preview_message(
+                "PLAYER ERROR // "
+                "MOVE A HANDLE FOR A FRAME PREVIEW"
+            )
+
+    # --------------------------------------------------------
+    # PLAYER: RED CUT OVERLAY
+    # --------------------------------------------------------
+
+    def build_cut_overlay(self, index, width, height):
+
+        """
+        mpv osd-overlay command: a transparent red box over
+        the whole player and the cut number. ASS colors are
+        &HBBGGRR&. Alpha &HA0& is about 37 % visible.
+        """
+
+        start, end = self.cuts[index]
+
+        width = max(1, int(width))
+        height = max(1, int(height))
+
+        text = (
+            f"CUT {index + 1:02d}  //  "
+            f"{self.format_time(start)}"
+            " → "
+            f"{self.format_time(end)}"
+        )
+
+        box = (
+            "{\\an7\\pos(0,0)\\bord0\\shad0"
+            "\\1c&H3C3CFF&\\1a&HA0&\\p1}"
+            f"m 0 0 l {width} 0 {width} {height} 0 {height}"
+            "{\\p0}"
+        )
+
+        border = (
+            "{\\an7\\pos(0,0)\\bord0\\shad0"
+            "\\1c&H6452FF&\\1a&H00&\\p1}"
+            f"m 0 0 l {width} 0 {width} {height} 0 {height} "
+            f"m 6 6 l 6 {height - 6} {width - 6} {height - 6} "
+            f"{width - 6} 6"
+            "{\\p0}"
+        )
+
+        label = (
+            "{\\an7\\pos(20,16)\\fnCascadia Mono\\fs22\\b1"
+            "\\bord2\\shad0\\3c&H000000&\\1c&H6452FF&}"
+            + text
+        )
+
+        return {
+            "name": "osd-overlay",
+            "id": 1,
+            "format": "ass-events",
+            "data": "\n".join(
+                [box, border, label]
+            ),
+            "res_x": width,
+            "res_y": height,
+            "z": 0
+        }
+
+    @staticmethod
+    def clear_overlay_command():
+
+        return {
+            "name": "osd-overlay",
+            "id": 1,
+            "format": "none",
+            "data": ""
+        }
+
+    def on_video_resize(self, event=None):
+
+        self.overlay_dirty = True
+        self.update_cut_overlay()
+
+    def update_cut_overlay(self):
+
+        """Show or hide the red box (main thread)."""
+
+        if not self.player_ready:
+            return
+
+        index = self.cut_at(
+            self.player_position
+        )
+
+        if (
+            index == self.overlay_cut
+            and not self.overlay_dirty
+        ):
+            return
+
+        self.overlay_cut = index
+        self.overlay_dirty = False
+
+        if index is None:
+
+            self.player_command(
+                self.clear_overlay_command()
+            )
+
+        else:
+
+            self.player_command(
+                self.build_cut_overlay(
+                    index,
+                    self.video_frame.winfo_width(),
+                    self.video_frame.winfo_height()
+                )
+            )
+
+    # --------------------------------------------------------
+    # PLAYER: KEYS
+    # --------------------------------------------------------
+
+    def install_player_keys(self):
+
+        """
+        Put the bind tag "PlayerKeys" first on each widget,
+        except text fields. So Space plays the video and does
+        not press a focused button. Handlers return "break".
+        """
+
+        text_classes = {
+            "Entry",
+            "TEntry",
+            "TCombobox",
+            "Spinbox",
+            "TSpinbox",
+            "Text"
+        }
+
+        def add_tag(widget):
+
+            if widget.winfo_class() not in text_classes:
+
+                tags = widget.bindtags()
+
+                if "PlayerKeys" not in tags:
+
+                    widget.bindtags(
+                        ("PlayerKeys",) + tags
+                    )
+
+            for child in widget.winfo_children():
+                add_tag(child)
+
+        add_tag(self.root)
+
+        actions = {
+            "<space>": self.toggle_play,
+            "<KeyPress-f>": lambda: self.step_frame(True),
+            "<KeyPress-F>": lambda: self.step_frame(True),
+            "<KeyPress-d>": lambda: self.step_frame(False),
+            "<KeyPress-D>": lambda: self.step_frame(False),
+            "<KeyPress-c>": self.mark_cut_at_playhead,
+            "<KeyPress-C>": self.mark_cut_at_playhead,
+            "<KeyPress-s>": self.cycle_subtitles,
+            "<KeyPress-S>": self.cycle_subtitles,
+            "<Escape>": self.cancel_cut_mark
+        }
+
+        for sequence, action in actions.items():
+
+            def handler(event, action=action):
+
+                action()
+
+                return "break"
+
+            self.root.bind_class(
+                "PlayerKeys",
+                sequence,
+                handler
+            )
+
+    def toggle_play(self):
+
+        if not self.player_has_media():
+            return
+
+        self.step_target = None
+
+        self.player_command(
+            ["cycle", "pause"]
+        )
+
+    def step_frame(self, forward):
+
+        """
+        D / F: one frame back / forward. An exact seek to the
+        next frame time, not mpv's frame-back-step: that one is
+        slow and mpv drops quick key presses. Quick presses
+        start from the last target, so they add up.
+        """
+
+        if not self.player_has_media():
+            return
+
+        if self.player_position is None:
+            return
+
+        now = time.monotonic()
+
+        if (
+            self.step_target is not None
+            and now - self.step_time < 0.7
         ):
 
-            messagebox.showinfo(
-                "EXPORT RUNNING",
-                "Wait until the export is finished."
-            )
+            base = self.step_target
 
+        else:
+
+            base = self.player_position
+
+        target = self.frame_step_target(
+            base,
+            self.player_fps,
+            1 if forward else -1,
+            self.duration
+        )
+
+        self.step_target = target
+        self.step_time = now
+
+        self.player_command(
+            ["set_property", "pause", True]
+        )
+
+        self.player_seek(
+            target
+        )
+
+    def cycle_subtitles(self):
+
+        if not self.player_has_media():
             return
 
-        ffmpeg = self.find_ffmpeg()
+        self.player_command(
+            ["cycle", "sub"]
+        )
 
-        if not ffmpeg:
+        self.status_var.set(
+            "SUBTITLES // NEXT TRACK (OR OFF)"
+        )
 
-            messagebox.showerror(
-                "FFMPEG",
-                "ffmpeg.exe is required."
-            )
+    def mark_cut_at_playhead(self):
 
+        if not self.player_has_media():
             return
 
-        if not self.input_file or not self.cuts:
+        if self.player_position is None:
+            return
 
-            messagebox.showerror(
-                "NO CUTS",
-                "Load a video and add a cut first."
+        position = min(
+            max(0.0, self.player_position),
+            self.duration
+        )
+
+        action, value = self.next_cut_mark(
+            self.pending_cut_start,
+            position
+        )
+
+        if action == "start":
+
+            self.pending_cut_start = value
+
+            self.start_time = value
+
+            if self.end_time <= value:
+
+                self.end_time = self.duration
+
+            self.active_handle = "start"
+
+            self.update_handle_labels()
+            self.draw_timeline()
+
+            self.status_var.set(
+                "CUT START // "
+                f"{self.format_time(value)}"
+                " // PRESS C AT THE END (ESC = CANCEL)"
             )
 
+        elif action == "cut":
+
+            start, end = value
+
+            self.pending_cut_start = None
+
+            self.start_time = start
+            self.end_time = end
+
+            # Same checks and list update as ADD CUT.
+            self.add_current_cut()
+
+        else:
+
+            self.status_var.set(
+                "CUT END MUST BE AFTER CUT START "
+                f"({self.format_time(value)}) "
+                "// ESC = CANCEL"
+            )
+
+    def cancel_cut_mark(self):
+
+        if self.pending_cut_start is None:
             return
+
+        self.pending_cut_start = None
+
+        self.status_var.set(
+            "CUT MARK CANCELLED"
+        )
+
+    def jump_to_selected_cut(self):
 
         selected = self.cut_list.curselection()
 
         if not selected:
-
-            messagebox.showinfo(
-                "SELECT A CUT",
-                "Select a cut in the list first."
-            )
-
             return
 
         index = selected[0]
@@ -2540,119 +3668,34 @@ class FamilySafeCutter:
         if index >= len(self.cuts):
             return
 
-        clip_start, clip_end = self.cut_clip_range(
-            self.cuts[index]
+        start, end = self.cuts[index]
+
+        target = max(
+            0.0,
+            start - JUMP_BEFORE_CUT
         )
 
-        if clip_end - clip_start <= 0.05:
-            return
+        if self.player_ready:
 
-        self.cleanup_cut_clips()
-
-        clip_dir = self.get_clip_dir()
-
-        output_path = os.path.join(
-            clip_dir,
-            f"cut-clip-{int(time.time() * 1000)}.mp4"
-        )
-
-        command = self.build_cut_clip_command(
-            ffmpeg,
-            clip_start,
-            clip_end,
-            output_path
-        )
-
-        self.play_clip_button.configure(
-            state="disabled"
-        )
-
-        self.status_var.set(
-            f"RENDERING CLIP // CUT {index + 1:02d} // "
-            f"{self.format_time(clip_start)}"
-            " → "
-            f"{self.format_time(clip_end)}"
-        )
-
-        self.clip_worker = threading.Thread(
-            target=self.render_cut_clip,
-            args=(
-                command,
-                clip_dir,
-                output_path
-            ),
-            daemon=True
-        )
-
-        self.clip_worker.start()
-
-    def render_cut_clip(
-        self,
-        command,
-        clip_dir,
-        output_path
-    ):
-
-        """
-        Worker thread. Runs FFmpeg, then sends clip_ready or
-        clip_error. No Tk calls here.
-        """
-
-        try:
-
-            os.makedirs(
-                clip_dir,
-                exist_ok=True
+            self.player_command(
+                ["set_property", "pause", True]
             )
 
-            self.clip_process = subprocess.Popen(
-                command,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                **self.subprocess_kwargs()
+            self.player_seek(
+                target
             )
 
-            _, stderr = self.clip_process.communicate()
-
-            if (
-                self.clip_process.returncode == 0
-                and os.path.isfile(output_path)
-            ):
-
-                self.ui_queue.put(
-                    (
-                        "clip_ready",
-                        output_path
-                    )
-                )
-
-            else:
-
-                lines = (stderr or "").strip().splitlines()
-
-                self.ui_queue.put(
-                    (
-                        "clip_error",
-                        "\n".join(lines[-8:])
-                        or "FFmpeg could not make the clip."
-                    )
-                )
-
-        except Exception as exc:
-
-            self.ui_queue.put(
-                (
-                    "clip_error",
-                    str(exc)
-                )
+            self.status_var.set(
+                f"CUT {index + 1:02d} // PLAYER AT "
+                f"{self.format_time(target)}"
+                " // PRESS SPACE TO PLAY"
             )
 
-        finally:
+        else:
 
-            self.clip_process = None
+            self.request_preview(
+                start
+            )
 
     # ========================================================
     # EXPORT CALCULATIONS
@@ -3390,6 +4433,10 @@ class FamilySafeCutter:
             state="disabled"
         )
 
+        # The player unloads the video during the export, so
+        # FFmpeg gets its memory (B-27).
+        self.unload_player_for_export()
+
         self.worker = threading.Thread(
             target=self.export_video,
             daemon=True
@@ -4096,6 +5143,10 @@ class FamilySafeCutter:
                         "MEDIA LOADED // READY"
                     )
 
+                    if self.player_ready:
+
+                        self.hide_preview_message()
+
                 # --------------------------------------------
                 # PREVIEW
                 # --------------------------------------------
@@ -4214,43 +5265,22 @@ class FamilySafeCutter:
                     )
 
                 # --------------------------------------------
-                # CUT CLIP (B-15)
+                # PLAYER (B-27)
                 # --------------------------------------------
 
-                elif message_type == "clip_ready":
+                elif message_type == "player_ready":
 
-                    self.play_clip_button.configure(
-                        state="normal"
+                    self.on_player_ready()
+
+                elif message_type == "player_state":
+
+                    self.on_player_state(
+                        value
                     )
 
-                    self.status_var.set(
-                        "CLIP READY // OPENING MEDIA PLAYER"
-                    )
+                elif message_type == "player_error":
 
-                    try:
-
-                        os.startfile(value)
-
-                    except Exception as exc:
-
-                        messagebox.showerror(
-                            "PLAY CLIP",
-                            "Cannot open the media player:"
-                            f"\n\n{exc}\n\n{value}"
-                        )
-
-                elif message_type == "clip_error":
-
-                    self.play_clip_button.configure(
-                        state="normal"
-                    )
-
-                    self.status_var.set(
-                        "ERROR // CLIP FAILED"
-                    )
-
-                    messagebox.showerror(
-                        "PLAY CLIP",
+                    self.on_player_error(
                         value
                     )
 
@@ -4287,12 +5317,14 @@ class FamilySafeCutter:
                         state="disabled"
                     )
 
+                    self.reload_player_after_export()
+
         except queue.Empty:
 
             pass
 
         self.root.after(
-            100,
+            30,
             self.poll_ui_queue
         )
 
@@ -4339,18 +5371,7 @@ def main():
 
                 pass
 
-        if app.clip_process:
-
-            try:
-
-                app.clip_process.kill()
-                app.clip_process.wait(timeout=5)
-
-            except Exception:
-
-                pass
-
-        app.cleanup_cut_clips()
+        app.stop_player()
 
         root.destroy()
 

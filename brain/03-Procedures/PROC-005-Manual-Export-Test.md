@@ -19,7 +19,7 @@ Keep test media outside the repository.
 > [!caution] Do not use the only copy of a video. The export can replace the output file.
 
 1. Start the app (source or exe).
-2. Make sure that FFMPEG and FFPROBE show ONLINE.
+2. Make sure that FFMPEG, FFPROBE and MPV show ONLINE.
 3. Open the test video.
 4. Make sure that the duration and the stream counts are correct.
 5. Drag the START handle. Make sure that the preview changes.
@@ -28,8 +28,8 @@ Keep test media outside the repository.
 8. Add a cut near the start. Add a second cut in the middle.
 9. Add a third cut that overlaps the second cut. Make sure that the two cuts merge.
 10. Remove one cut. Add it again.
-11. Select a cut. Click `▶ PLAY AROUND CUT`. Make sure that the media player plays the clip with sound, from 3 s before the cut to 3 s after it. Double-click a cut. Make sure that the same occurs (B-15).
-12. Click EXPORT.
+11. Player (B-27): press Space. Make sure that the video plays in the app with sound and subtitles. Press Space again to pause. Press F and D. Make sure that the picture moves one frame. Press C, play on, press C again. Make sure that a new cut shows in the list and on the timeline. Play through a cut. Make sure that the red overlay shows only inside the cut. Double-click a cut. Make sure that the player goes to 3 s before it.
+12. Click EXPORT. Make sure that the status shows `MPV ● OFF (EXPORT)` and the player shows "PLAYER IS OFF TO SAVE MEMORY". After the export, make sure that the player shows the same frame again.
 13. Make sure that the progress bar and the ETA change.
 14. Wait for "EXPORT COMPLETE". Make sure that OPEN FOLDER is disabled during the export and enabled after it.
 15. Click OPEN FOLDER. Make sure that Explorer opens the output folder and selects the new file (B-11).
