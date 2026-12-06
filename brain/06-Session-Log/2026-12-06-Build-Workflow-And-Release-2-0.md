@@ -1,7 +1,7 @@
 ---
 type: session-log
 date: 2026-12-06
-status: in-progress
+status: done
 tool: Claude Code (local)
 branch: ci/build-workflow
 tags: [session, ci, release]
@@ -24,8 +24,9 @@ Add a GitHub Actions build workflow for each change, and make release `v2.0` wit
 - [x] `python -m unittest`: 94 tests, OK (3 expected failures).
 - [x] Syntax check: OK.
 - [x] Workflow files: no tabs, indentation correct, keys checked by eye. PyYAML is not installed, so no full YAML parse here. GitHub parses the files at the first run.
-- [ ] `build.yml` on GitHub — not run yet. It runs when the user publishes the branch and makes the pull request.
-- [ ] Release `v2.0` — not made yet. The user pushes the tag after the merge.
+- [x] `build.yml` on GitHub: green on pull request #9 (run 47676847686) and on `main` after the merge (run 47676862965). GitHub parsed both workflow files.
+- [x] Release `v2.0`: run 47677443313 green (Unit tests, Build Windows x64, Publish GitHub Release). The release has `FamilySafeCutter-Windows-x64.zip` (234,017,994 bytes), the text from `.github/RELEASE_NOTES.md` and the generated pull request list.
+- [x] LFS cache: the pull request run and the `main` run downloaded the LFS files (cache scope is per branch). The release run used the cache. Checked by the step times only (the logs need a login).
 - [ ] [[PROC-005-Manual-Export-Test]] with the v2.0 exe — not done.
 - Earlier releases: `v1.0` and `v1.1` (2026-10-03), both workflow runs green, zip about 186 MB.
 
@@ -36,6 +37,4 @@ Add a GitHub Actions build workflow for each change, and make release `v2.0` wit
 - The shell cannot push, and `gh` is not installed. The user publishes the branch, merges and pushes the tag with GitHub Desktop.
 
 ## Next
-- The user publishes `ci/build-workflow`, makes the pull request, waits for the green check, merges.
-- The user makes and pushes the tag `v2.0`. Then check the run and the release.
 - Test the v2.0 exe: player, CANCEL, OPEN FOLDER ([[PROC-005-Manual-Export-Test]]).
