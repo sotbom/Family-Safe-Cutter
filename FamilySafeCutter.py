@@ -105,6 +105,10 @@ class FamilySafeCutter:
 
         self.last_ffmpeg_error = ""
 
+        # Path of the last file that was exported without error.
+        # The OPEN FOLDER button uses it (B-11).
+        self.last_output_file = ""
+
         self.build_ui()
         self.check_ffmpeg()
 
@@ -180,6 +184,70 @@ class FamilySafeCutter:
             )
 
         return kwargs
+
+    @staticmethod
+    def explorer_select_command(path):
+
+        """
+        Return the command that opens Windows Explorer with
+        the file selected (B-11).
+
+        Explorer needs backslashes and this exact form:
+            explorer /select,"C:\\folder\\file.mkv"
+        It is a string, not a list, because subprocess would
+        put the quotes around the whole "/select,..." text,
+        and Explorer does not understand that.
+        """
+
+        return (
+            'explorer /select,"'
+            + os.path.normpath(
+                os.path.abspath(path)
+            )
+            + '"'
+        )
+
+    def open_output_folder(self):
+
+        path = self.last_output_file
+
+        if not path:
+            return
+
+        folder = os.path.dirname(
+            os.path.abspath(path)
+        )
+
+        try:
+
+            if os.path.isfile(path):
+
+                # Explorer is a normal window program.
+                # Do not hide it with subprocess_kwargs.
+                subprocess.Popen(
+                    self.explorer_select_command(
+                        path
+                    )
+                )
+
+            elif os.path.isdir(folder):
+
+                os.startfile(folder)
+
+            else:
+
+                messagebox.showerror(
+                    "NOT FOUND",
+                    "The output file and its folder "
+                    "do not exist anymore."
+                )
+
+        except Exception as exc:
+
+            messagebox.showerror(
+                "OPEN FOLDER",
+                f"Cannot open the folder:\n\n{exc}"
+            )
 
     # ========================================================
     # FFMPEG
@@ -1186,6 +1254,19 @@ class FamilySafeCutter:
         )
 
         self.cancel_button.pack(
+            side="right",
+            padx=(8, 0)
+        )
+
+        # Enabled only after "EXPORT COMPLETE" (B-11).
+        self.open_folder_button = ttk.Button(
+            status_row,
+            text="OPEN FOLDER",
+            command=self.open_output_folder,
+            state="disabled"
+        )
+
+        self.open_folder_button.pack(
             side="right",
             padx=(8, 0)
         )
@@ -2938,6 +3019,10 @@ class FamilySafeCutter:
             state="normal"
         )
 
+        self.open_folder_button.configure(
+            state="disabled"
+        )
+
         self.worker = threading.Thread(
             target=self.export_video,
             daemon=True
@@ -3747,6 +3832,12 @@ class FamilySafeCutter:
 
                     self.export_info_var.set(
                         "EXPORT COMPLETE // 100%"
+                    )
+
+                    self.last_output_file = value
+
+                    self.open_folder_button.configure(
+                        state="normal"
                     )
 
                     messagebox.showinfo(
