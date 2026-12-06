@@ -1,11 +1,17 @@
 name: FamilySafeCutter Build
 
-# This workflow checks every change:
+# Two jobs:
 #   1. "test"  job: syntax check + unit tests (no FFmpeg needed).
+#      Runs for each pull request and push to main (about 15 seconds).
 #   2. "build" job: builds the Windows exe with PyInstaller and
 #      uploads FamilySafeCutter-Windows-x64.zip as a workflow artifact.
+#      Runs ONLY for a release tag "v*" (through release.yml)
+#      or when you click "Run workflow" on the Actions page.
 #
-# It does NOT make a GitHub Release.
+# A pull request or push that changes only documentation
+# (brain/ notes or *.md files) does not start this workflow.
+#
+# This workflow does NOT make a GitHub Release.
 # release.yml calls this workflow (workflow_call) for a tag "v*",
 # and then makes the release from the zip.
 
@@ -13,10 +19,16 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "brain/**"
+      - "**/*.md"
 
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - "brain/**"
+      - "**/*.md"
 
   workflow_dispatch:
 
@@ -69,6 +81,12 @@ jobs:
     name: Build Windows x64
 
     needs: test
+
+    # Build the exe only when it is needed:
+    #   - "Run workflow" button on the Actions page (workflow_dispatch), or
+    #   - a release tag "v*" (release.yml calls this workflow).
+    # For a normal pull request or push to main, this job is skipped.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
 
     runs-on: windows-latest
 
