@@ -13,8 +13,9 @@ tags: [state]
 - Version: `2.0` (`APP_VERSION` in `FamilySafeCutter.py`). The window title (`APP_TITLE`) and the header label show `V2.0`.
 - Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: none. `ci/build-workflow` is merged (pull request #9).
-- Builds: `build.yml` runs tests and a test build on each pull request and push to `main`. A tag `v*` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]]).
+- Open branch: `ci/build-on-release-only` (ADR-009). Waits for the user to publish and merge.
+- Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `v*` or a manual **Run workflow**. A tag `v*` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
+- Release plan: work on 2.1, 2.2, 2.3 without a release. Publish the next release at 3.0. Only a tag publishes.
 
 ## 2. What works (confirmed by the user)
 - [x] Open video and probe streams.
@@ -49,6 +50,7 @@ tags: [state]
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
+| 2026-12-06 | The exe is built only for a tag `v*` or a manual run. Pull requests run only the unit tests. Docs-only changes start no workflow. | [[2026-12-06-Build-Only-For-Releases]] |
 | 2026-12-06 | Release `v2.0` published by GitHub Actions. `build.yml`: tests and a test build for each pull request and push to `main`. `release.yml` reuses it. B-10: third-party notice and GPL text in the zip. | [[2026-12-06-Build-Workflow-And-Release-2-0]] |
 | 2026-12-06 | B-27: the user's export failed: the PC ran out of memory (about 1 GB free, export needs about 1.3 GB). Now the player closes during the export to free its memory. | [[2026-12-06-In-App-Player]] |
 | 2026-12-06 | B-27: in-app player (bundled mpv) with sound and subtitles, larger, keys Space / D / F / C, red overlay in cuts, playhead on the timeline. B-15 clip removed. | [[2026-12-06-In-App-Player]] |
@@ -64,5 +66,5 @@ tags: [state]
 
 ## 6. Next step
 - Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
-- The user changes the FFmpeg line in `CLAUDE.md` (mpv is bundled now) and adds `build.yml` to the commands section.
+- The user changes the FFmpeg line and the Release line in `CLAUDE.md` (mpv is bundled; `build.yml` builds the exe only for a tag or a manual run). The change is not in `main` yet.
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
