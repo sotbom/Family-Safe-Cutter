@@ -19,3 +19,4 @@ Ship a zip of the folder.
 - Easier to debug than onefile. Faster start (no extraction).
 - The user must extract a zip. A later option is onefile or an installer. See [[Backlog]].
 - See [[FFmpeg-Discovery-and-Packaging]].
+- Since [[ADR-008-Build-Workflow-For-Each-Change]], `build.yml` also builds the exe for each pull request. `release.yml` reuses it.

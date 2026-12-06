@@ -23,7 +23,6 @@ When an item is done, move it to the "Done" table and write the session log link
 | ID | Item | Status |
 |---|---|---|
 | B-07 | Support more subtitle formats (ASS/SSA retime; keep fonts and styles). | idea |
-| B-10 | Add FFmpeg and mpv licenses / third-party notice to the release zip. | idea |
 | B-12 | Recent files list. | idea |
 | B-13 | About dialog with version and GitHub link. | idea |
 | B-14 | Save and load a cut list (JSON project file) for a video. | idea |
@@ -35,11 +34,13 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-28 | Out-of-memory export: show a clear message ("the PC ran out of memory; close programs or restart") when the FFmpeg error has `Cannot allocate memory` or `malloc ... failed`. The handler is in `poll_ui_queue` (not protected). | idea |
 | B-29 | Use fewer video encoder threads (for example `-threads:v 4`): export peak memory 1.27 GB → 0.87 GB, a bit slower. Changes the protected export command ([[ADR-001-Keep-V3-Export-Pipeline]]). | idea |
 | B-30 | Tie mpv to the app with a Windows job object, so mpv stops when the app crashes or is killed. | idea |
+| B-31 | Add a `CHANGELOG.md`, or keep old release texts. Now `.github/RELEASE_NOTES.md` holds only the text of the next release. | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-10 | `THIRD-PARTY-NOTICES.txt` (FFmpeg GPLv3, mpv GPLv2+, versions, source links, written offer) and `licenses/GPL-3.0.txt`. `build.yml` puts them and `LICENSE.txt` next to the exe. | [[2026-12-06-Build-Workflow-And-Release-2-0]] |
 | B-27 | In-app player: bundled mpv in the player panel, with sound and subtitles. Keys Space, D / F (one frame), C (cut start, then cut end), Esc, S. Red overlay in cuts. Playhead on the timeline. Larger player. Replaces B-15. B-26 (idea for the B-15 clip) is closed. | [[2026-12-06-In-App-Player]] |
 | B-15 | `▶ PLAY AROUND CUT`: clip in the default media player. Merged in pull request #7, then replaced by the in-app player (B-27) on the same day. | [[2026-12-06-Cut-Clip-Preview]] |
 | B-11 | OPEN FOLDER button in the status bar. It is enabled after "EXPORT COMPLETE". It opens Explorer and selects the new file. If the file is gone, it opens the folder. | [[2026-12-06-Open-Output-Folder]] |
