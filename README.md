@@ -151,11 +151,15 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
 
  Subtitle timing is recalculated based on the portions of the video that remain after the selected cuts are applied.
 
+ In MKV output the subtitles stay SubRip. MP4 and MOV files cannot store SubRip, so for MP4/MOV output the subtitles are converted to the MP4 subtitle format (`mov_text`).
+
  ## Matroska Attachments
 
  When working with Matroska (`.mkv`) files, FamilySafeCutter can preserve supported attachment streams when exporting the processed media.
 
  This can be useful for MKV files containing embedded resources such as fonts used by subtitle streams.
+
+ Attachments are kept only in MKV output. MP4 and MOV files cannot store them, so the app skips them for MP4/MOV output and shows "FONTS SKIPPED" in the status bar.
 
  ## Encoding Quality
 
