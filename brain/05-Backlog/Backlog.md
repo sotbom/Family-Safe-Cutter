@@ -13,7 +13,6 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 1. Possible defects (found by code reading on 2026-12-06)
 | ID | Item | Status | Area |
 |---|---|---|---|
-| B-02 | MP4/MOV output with SRT subtitles: the command uses `-c:s srt`. MP4 needs `mov_text`. The export can fail. | to-verify | [[Export-Pipeline]] |
 | B-03 | Cancel: `CTRL_BREAK_EVENT` needs `CREATE_NEW_PROCESS_GROUP`, which the code does not set. Cancel can fail silently and FFmpeg can continue. | to-verify | [[Export-Pipeline]] |
 | B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. | to-verify | [[Preview-System]] |
 | B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Tk calls from a worker are not safe. | to-verify | [[Threading-and-UI-Queue]] |
@@ -36,10 +35,12 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-18 | Keep chapters, retimed to the new timeline. | idea |
 | B-19 | Split `FamilySafeCutter.py` into modules (tests exist now, see B-08 and [[ADR-006-Standard-Library-Unittest]]). | idea |
 | B-20 | Installer (Inno Setup) or onefile build. | idea |
+| B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-02 | Confirmed and fixed: MP4/MOV export failed with SRT subtitles and with font attachments. Now MP4/MOV output uses `mov_text` and skips attachments. MKV does not change. | [[2026-12-06-MP4-Subtitles]] |
 | B-21 | One version value: `APP_VERSION`. The window title and the header label use it. The old label ` // V4.0` is gone. | [[2026-12-06-Version-Label]] |
 | B-23 | Closed, not reachable. `retime_srt` fails on an SRT file with two blank lines between blocks. But it only reads the SRT copy from `extract_subtitle`, and FFmpeg removes the extra blank lines. No code change ([[ADR-001-Keep-V3-Export-Pipeline]]). The test stays as an expected failure. | [[2026-12-06-Unit-Tests]] |
 | B-24 | Closed, not reachable. `retime_srt` fails on SRT position tags (`X1:100 ...`). FFmpeg changes these tags to `{\an5}` in the copy from `extract_subtitle`. No code change. The test stays as an expected failure. | [[2026-12-06-Unit-Tests]] |

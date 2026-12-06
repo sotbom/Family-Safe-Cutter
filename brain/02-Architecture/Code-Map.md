@@ -7,7 +7,7 @@ tags: [architecture, code-map]
 
 # Code Map — `FamilySafeCutter.py`
 
-> [!note] Line numbers are correct on 2026-12-06 (3,802 lines). Update them when the code changes.
+> [!note] Line numbers are correct on 2026-12-06 (3,845 lines). Update them when the code changes.
 > To find a method fast, search for `def name`.
 
 ## 1. Module level
@@ -17,7 +17,7 @@ tags: [architecture, code-map]
 | 20 | `SUPPORTED_VIDEO_TYPES` | File types for the open dialog. |
 | 29–45 | Color constants | Theme colors. See [[UI-Theme]]. |
 | 48 | `class FamilySafeCutter` | All application logic. |
-| 3753 | `main()` | Makes the window, sets the close handler, starts `mainloop`. |
+| 3796 | `main()` | Makes the window, sets the close handler, starts `mainloop`. |
 
 ## 2. Methods
 | Line | Method | Section | Function |
@@ -55,21 +55,22 @@ tags: [architecture, code-map]
 | 2168 | `remove_selected_cut` | CUTS | Removes selected cuts. |
 | 2188 | `clear_cuts` | CUTS | Removes all cuts (asks first). |
 | 2214 | `get_crf` | EXPORT CALC | Quality → CRF 16 / 18 / 20. |
-| 2226 | `calculate_kept_segments` | EXPORT CALC | Inverse of the cuts. |
-| 2261 | `calculate_output_duration` | EXPORT CALC | Sum of kept segments. |
-| 2272 | `build_filter_complex` | FILTER | **Protected.** trim/atrim + concat graph. |
-| 2384 | `prepare_subtitles` | SUBTITLES | **Protected.** Extract + retime each SubRip stream. |
-| 2486 | `extract_subtitle` | SUBTITLES | **Protected.** ffmpeg `-map 0:N -c:s srt`. |
-| 2549 | `retime_srt` | SUBTITLES | **Protected.** Moves SRT blocks to the output timeline. |
-| 2713 | `srt_time_to_seconds` | SRT TIME | Parse `HH:MM:SS,mmm`. |
-| 2733 | `seconds_to_srt_time` | SRT TIME | Format `HH:MM:SS,mmm`. |
-| 2787 | `start_export` | EXPORT | Checks (input, cuts, output, overwrite), starts worker. |
-| 2934 | `export_video` | EXPORT | **Protected.** Builds and runs the FFmpeg command, reads progress. |
-| 3421 | `estimate_remaining` | ESTIMATE | ETA from percent and elapsed time. |
-| 3453 | `read_stderr` | STDERR | Keeps the last 12 FFmpeg error lines. |
-| 3491 | `cancel_export` | CANCEL | Asks, then sets `cancel_requested`. |
-| 3516 | `terminate_process` | CANCEL | CTRL_BREAK on Windows, else terminate; fallback kill. |
-| 3547 | `poll_ui_queue` | QUEUE | Main-thread handler for queue messages. |
+| 2227 | `is_mp4_family_output` | EXPORT CALC | True for `.mp4` / `.mov` / `.m4v` output: use `mov_text`, skip attachments (B-02). |
+| 2245 | `calculate_kept_segments` | EXPORT CALC | Inverse of the cuts. |
+| 2280 | `calculate_output_duration` | EXPORT CALC | Sum of kept segments. |
+| 2291 | `build_filter_complex` | FILTER | **Protected.** trim/atrim + concat graph. |
+| 2403 | `prepare_subtitles` | SUBTITLES | **Protected.** Extract + retime each SubRip stream. |
+| 2505 | `extract_subtitle` | SUBTITLES | **Protected.** ffmpeg `-map 0:N -c:s srt`. |
+| 2568 | `retime_srt` | SUBTITLES | **Protected.** Moves SRT blocks to the output timeline. |
+| 2732 | `srt_time_to_seconds` | SRT TIME | Parse `HH:MM:SS,mmm`. |
+| 2752 | `seconds_to_srt_time` | SRT TIME | Format `HH:MM:SS,mmm`. |
+| 2806 | `start_export` | EXPORT | Checks (input, cuts, output, overwrite), starts worker. |
+| 2953 | `export_video` | EXPORT | **Protected.** Builds and runs the FFmpeg command, reads progress. |
+| 3464 | `estimate_remaining` | ESTIMATE | ETA from percent and elapsed time. |
+| 3496 | `read_stderr` | STDERR | Keeps the last 12 FFmpeg error lines. |
+| 3534 | `cancel_export` | CANCEL | Asks, then sets `cancel_requested`. |
+| 3559 | `terminate_process` | CANCEL | CTRL_BREAK on Windows, else terminate; fallback kill. |
+| 3590 | `poll_ui_queue` | QUEUE | Main-thread handler for queue messages. |
 
 ## 3. Important state (`__init__`)
 | Attribute | Meaning |

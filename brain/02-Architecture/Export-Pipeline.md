@@ -46,14 +46,18 @@ ffmpeg -hide_banner -y -progress pipe:1 -nostats
   -map [vout]
   -map [aout0] -map [aout1] ...
   -map 1:0 -map 2:0 ...           retimed subtitles
-  -map 0:t?                       attachments (only if present)
+  -map 0:t?                       attachments (only if present and output is not MP4/MOV)
   -c:v libx264 -preset medium -crf <16|18|20>
   -c:a aac -b:a 320k              (only if audio)
-  -c:s srt                        (only if subtitles)
-  -c:t copy                       (only if attachments)
+  -c:s srt | mov_text             (only if subtitles; mov_text for MP4/MOV)
+  -c:t copy                       (only if attachments are kept)
   -map_metadata 0 -map_chapters -1
   <output>
 ```
+> [!note] Output container (B-02)
+> `is_mp4_family_output` is true for `.mp4`, `.mov` and `.m4v`. These containers cannot store SubRip or attachments.
+> For them, the export uses `-c:s mov_text` and does not map attachments. It sends the status `FONTS SKIPPED`.
+> MKV output does not change. Other types (`.webm`, `.avi`) use the MKV rules. See [[Backlog]] item B-25.
 > [!warning] All `-i` inputs must come before `-filter_complex` and `-map`.
 > A wrong order gives the error "Option map ... cannot be applied to input url".
 
