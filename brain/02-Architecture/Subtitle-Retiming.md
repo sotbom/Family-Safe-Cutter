@@ -1,0 +1,42 @@
+---
+type: architecture
+status: protected
+updated: 2026-12-06
+tags: [architecture, subtitles, protected]
+---
+
+# Subtitle Retiming
+
+> [!danger] PROTECTED CODE
+> Correct subtitle sync is a main reason for this app. Do not rewrite this code without tests.
+
+## 1. Scope
+- Only streams with `codec_name == "subrip"` are processed.
+- The app skips other subtitle formats (ASS, PGS, VobSub, mov_text). It shows a status message.
+
+## 2. Sequence (`prepare_subtitles`)
+For each SubRip stream:
+1. `extract_subtitle` runs `ffmpeg -i <source> -map 0:<index> -c:s srt subtitle_NNN_original.srt`.
+2. `retime_srt` writes `subtitle_NNN_retimed.srt`.
+3. The retimed file becomes an extra FFmpeg input. See [[Export-Pipeline]].
+
+## 3. Retime algorithm (`retime_srt`)
+1. Read the file as UTF-8 (BOM allowed). Split blocks on blank lines.
+2. For each kept segment (in order), for each block:
+   1. Find the line with `-->`. Parse start and end.
+   2. Calculate the overlap of the block with the kept segment.
+   3. If there is no overlap, skip the block for this segment.
+   4. New time = output offset + (overlap time − segment start).
+3. After each segment, add the segment length to the output offset.
+4. Write the blocks. Renumber them from 1.
+
+Result:
+- A subtitle fully inside a cut is removed.
+- A subtitle partly inside a cut is clipped.
+- A subtitle that crosses a cut appears as two blocks, one in each kept segment.
+
+## 4. Example
+Cut (20 s, 40 s). Subtitle 45 s → 47 s becomes 25 s → 27 s.
+
+## 5. Possible improvements
+See [[Backlog]]: B-02 (MP4 output), B-06 (language tags), B-07 (other formats), B-08 (unit tests).

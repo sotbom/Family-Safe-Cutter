@@ -1,3 +1,17 @@
 __pycache__/
 
 icon.png
+*.pyc
+
+# PyInstaller output
+build/
+dist/
+
+# App temporary folders (created beside the video)
+.family_safe_preview/
+.family_safe_v4_*/
+
+# Obsidian per-user state (keep the rest of .obsidian/)
+brain/.obsidian/workspace*.json
+brain/.obsidian/cache
+brain/.trash/
