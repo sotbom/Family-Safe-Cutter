@@ -8,7 +8,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - A Windows desktop app that removes unwanted sections ("cuts") from a video.
 - It keeps audio sync, retimes SubRip (SRT) subtitles, and keeps MKV attachments (fonts).
 - Stack: **Python 3.12 + Tkinter/ttk**, standard library only. **No Node, no Electron.**
-- All media work is done by **FFmpeg / FFprobe**, bundled in `assets/` (Git LFS).
+- All media work is done by **FFmpeg / FFprobe**, playback by **mpv**, all bundled in `assets/` (Git LFS).
 - Single source file: `FamilySafeCutter.py` (~3,800 lines, one class `FamilySafeCutter`).
 - Version: `APP_VERSION` at the top of `FamilySafeCutter.py` (the one place; `APP_TITLE` and the header label use it).
 
@@ -17,8 +17,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Run from source (Windows): `python FamilySafeCutter.py`
 - Unit tests (any OS, no window, no FFmpeg): `python -m unittest -v` (`tests/`, standard-library `unittest`).
 - Syntax check (any OS): `python -c "import ast;ast.parse(open('FamilySafeCutter.py',encoding='utf-8').read())"`
-- Release: push a tag `vX.Y.Z` → `.github/workflows/release.yml` builds a PyInstaller
-  `--onedir --windowed` exe and attaches `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
+- CI: every pull request and push to `main` runs `.github/workflows/build.yml` (unit tests only). The exe is built only for a tag `vX.Y.Z` (`release.yml` → GitHub Release with `FamilySafeCutter-Windows-x64.zip`) or a manual "Run workflow".
 - Note: the app finds FFmpeg **only** in `assets/` (see `get_assets_dir`, `find_executable`).
   It only looks for `ffmpeg.exe` / `ffprobe.exe`, so the GUI is Windows-only in practice.
 
