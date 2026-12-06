@@ -52,7 +52,7 @@ Start here. Follow the links.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Unit-Tests]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Version-Label]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 
