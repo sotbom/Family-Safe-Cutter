@@ -24,21 +24,22 @@ When an item is done, move it to the "Done" table and write the session log link
 |---|---|---|
 | B-07 | Support more subtitle formats (ASS/SSA retime; keep fonts and styles). | idea |
 | B-10 | Add FFmpeg license / third-party notice to the release zip. | idea |
-| B-11 | "Open output folder" button after export. | idea |
 | B-12 | Recent files list. | idea |
 | B-13 | About dialog with version and GitHub link. | idea |
 | B-14 | Save and load a cut list (JSON project file) for a video. | idea |
-| B-15 | Play a short clip around a cut (preview with audio). | idea |
 | B-16 | Edit a cut in the list (change start or end). | idea |
 | B-17 | Hardware encoding option (NVENC / QSV) for faster export. | idea |
 | B-18 | Keep chapters, retimed to the new timeline. | idea |
 | B-19 | Split `FamilySafeCutter.py` into modules (tests exist now, see B-08 and [[ADR-006-Standard-Library-Unittest]]). | idea |
 | B-20 | Installer (Inno Setup) or onefile build. | idea |
+| B-26 | PLAY AROUND CUT: an option to remove the cut in the clip, so the user hears the join as in the export. | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-15 | `▶ PLAY AROUND CUT` (button and double-click): FFmpeg makes an MP4 clip of the original video, 3 s before to 3 s after the selected cut. The default media player opens it. Clips go to `%TEMP%`, and the app deletes them. | [[2026-12-06-Cut-Clip-Preview]] |
+| B-11 | OPEN FOLDER button in the status bar. It is enabled after "EXPORT COMPLETE". It opens Explorer and selects the new file. If the file is gone, it opens the folder. | [[2026-12-06-Open-Output-Folder]] |
 | B-03 | Confirmed and fixed: with a console, FFmpeg continued after cancel. Without a console, the partial output file stayed. Now `terminate_process` kills FFmpeg and waits for the exit. | [[2026-12-06-Cancel-Export]] |
 | B-02 | Confirmed and fixed: MP4/MOV export failed with SRT subtitles and with font attachments. Now MP4/MOV output uses `mov_text` and skips attachments. MKV does not change. | [[2026-12-06-MP4-Subtitles]] |
 | B-21 | One version value: `APP_VERSION`. The window title and the header label use it. The old label ` // V4.0` is gone. | [[2026-12-06-Version-Label]] |
