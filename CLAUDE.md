@@ -10,7 +10,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Stack: **Python 3.12 + Tkinter/ttk**, standard library only. **No Node, no Electron.**
 - All media work is done by **FFmpeg / FFprobe**, bundled in `assets/` (Git LFS).
 - Single source file: `FamilySafeCutter.py` (~3,800 lines, one class `FamilySafeCutter`).
-- Version string: `APP_TITLE` at the top of `FamilySafeCutter.py`.
+- Version: `APP_VERSION` at the top of `FamilySafeCutter.py` (the one place; `APP_TITLE` and the header label use it).
 
 ## 2. Commands
 
