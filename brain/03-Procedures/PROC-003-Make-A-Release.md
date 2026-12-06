@@ -15,7 +15,7 @@ Use this procedure to publish a new Windows exe on GitHub.
 > [!warning] Do the full test in [[PROC-005-Manual-Export-Test]] before a release.
 
 1. Merge all changes to `main`.
-2. Change `APP_TITLE` in `FamilySafeCutter.py` to the new version.
+2. Change `APP_VERSION` in `FamilySafeCutter.py` to the new version (for example `"1.2"`). The window title and the header label use this value.
 3. Commit and push this change.
 4. In GitHub Desktop, open the **History** tab.
 5. Right-click the last commit. Select **Create Tag**.

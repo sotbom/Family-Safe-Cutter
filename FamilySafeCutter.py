@@ -12,7 +12,10 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
 
-APP_TITLE = "FAMILY-SAFE CUTTER - V1.1"
+# The one place for the version number. The window title and the
+# header label both use it.
+APP_VERSION = "1.1"
+APP_TITLE = f"FAMILY-SAFE CUTTER - V{APP_VERSION}"
 
 SUPPORTED_VIDEO_TYPES = (
     "*.mkv *.mp4 *.mov *.m4v *.webm *.avi *.ts"
@@ -562,7 +565,7 @@ class FamilySafeCutter:
 
         ttk.Label(
             header,
-            text=" // V4.0",
+            text=f" // V{APP_VERSION}",
             style="Subtitle.TLabel"
         ).pack(
             side="left",
