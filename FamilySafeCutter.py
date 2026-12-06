@@ -154,6 +154,10 @@ class FamilySafeCutter:
         self.step_target = None
         self.step_time = 0.0
 
+        # Player position before an export unloads the video
+        # (to free memory). None = nothing to reload.
+        self.player_resume_position = None
+
         # First C press: the cut start, until the second C.
         self.pending_cut_start = None
 
@@ -2193,6 +2197,11 @@ class FamilySafeCutter:
         if not self.input_file:
             return
 
+        # B-27: the player is off during an export. Do not
+        # start the PNG preview (FFmpeg) then.
+        if self.player_resume_position is not None:
+            return
+
         # B-27: with mpv, the player shows the frame.
         # The PNG preview below is only the fallback.
         if self.player_ready:
@@ -2971,6 +2980,20 @@ class FamilySafeCutter:
                     commands
                 ):
 
+                    if command == ["quit"]:
+
+                        # mpv closes the pipe; that is not
+                        # an error. End the thread quietly.
+                        try:
+
+                            request(command)
+
+                        except Exception:
+
+                            pass
+
+                        return
+
                     request(command)
 
                 position = request(
@@ -3108,7 +3131,22 @@ class FamilySafeCutter:
                 "mpv.exe NOT FOUND OR NOT STARTED"
             )
 
+    def export_is_running(self):
+
+        return bool(
+            self.worker
+            and self.worker.is_alive()
+        )
+
     def player_has_media(self):
+
+        if self.export_is_running():
+
+            self.status_var.set(
+                "EXPORT RUNNING // PLAYER IS OFF TO SAVE MEMORY"
+            )
+
+            return False
 
         if (
             self.player_ready
@@ -3119,6 +3157,93 @@ class FamilySafeCutter:
         self.player_offline_message()
 
         return False
+
+    # --------------------------------------------------------
+    # PLAYER: FREE MEMORY DURING EXPORT
+    # --------------------------------------------------------
+
+    @staticmethod
+    def build_resume_command(path, position):
+
+        """
+        mpv command: load the video again, paused, at
+        `position` seconds (one command, named arguments).
+        """
+
+        return {
+            "name": "loadfile",
+            "url": path,
+            "flags": "replace",
+            "options": (
+                f"start={max(0.0, position):.6f},"
+                "pause=yes"
+            )
+        }
+
+    def unload_player_for_export(self):
+
+        """
+        The export can need more than 1 GB of memory, and
+        mpv uses about 250 MB (renderer, decoder, buffers).
+        Only unloading the file frees about 10 % of that, so
+        mpv closes during the export and starts again after
+        it, at the same frame.
+        """
+
+        if not (
+            self.player_ready
+            and self.input_file
+        ):
+            return
+
+        position = self.player_position or 0.0
+
+        # Go back to the start of the frame on the screen.
+        self.player_resume_position = self.frame_step_target(
+            position,
+            self.player_fps,
+            0,
+            self.duration
+        )
+
+        self.pending_cut_start = None
+
+        self.overlay_cut = None
+        self.overlay_dirty = True
+
+        self.stop_player()
+
+        self.mpv_status.set(
+            "MPV  ● OFF (EXPORT)"
+        )
+
+        self.show_preview_message(
+            "EXPORTING // PLAYER IS OFF TO SAVE MEMORY"
+        )
+
+    def reload_player_after_export(self):
+
+        """
+        Start mpv again. on_player_ready loads the video at
+        player_resume_position.
+        """
+
+        if self.player_resume_position is None:
+            return
+
+        # Fresh stop flag and command queue for the new mpv.
+        self.player_stop = threading.Event()
+        self.player_commands = queue.Queue()
+
+        self.show_preview_message(
+            "STARTING PLAYER..."
+        )
+
+        self.start_player()
+
+        if self.player_process is None:
+
+            self.player_resume_position = None
 
     # --------------------------------------------------------
     # PLAYER: QUEUE MESSAGES (main thread)
@@ -3132,16 +3257,30 @@ class FamilySafeCutter:
             "MPV  ● ONLINE"
         )
 
-        # A video was opened before mpv was ready.
+        # A video was opened before mpv was ready, or mpv
+        # starts again after an export.
         if self.input_file:
 
-            self.player_command(
-                ["loadfile", self.input_file, "replace"]
-            )
+            if self.player_resume_position is not None:
+
+                self.player_command(
+                    self.build_resume_command(
+                        self.input_file,
+                        self.player_resume_position
+                    )
+                )
+
+            else:
+
+                self.player_command(
+                    ["loadfile", self.input_file, "replace"]
+                )
 
             if self.duration > 0:
 
                 self.hide_preview_message()
+
+        self.player_resume_position = None
 
         self.overlay_dirty = True
 
@@ -4294,10 +4433,9 @@ class FamilySafeCutter:
             state="disabled"
         )
 
-        # Do not play video while FFmpeg exports (B-27).
-        self.player_command(
-            ["set_property", "pause", True]
-        )
+        # The player unloads the video during the export, so
+        # FFmpeg gets its memory (B-27).
+        self.unload_player_for_export()
 
         self.worker = threading.Thread(
             target=self.export_video,
@@ -5178,6 +5316,8 @@ class FamilySafeCutter:
                     self.cancel_button.configure(
                         state="disabled"
                     )
+
+                    self.reload_player_after_export()
 
         except queue.Empty:
 

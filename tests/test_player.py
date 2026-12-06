@@ -217,3 +217,19 @@ class WindowLayoutTests(unittest.TestCase):
         # The old frame preview was 350 px high.
         for height in (700, 960, 1080, 1440):
             self.assertGreater(FamilySafeCutter.window_layout(height)[1], 350)
+
+
+class ResumeCommandTests(unittest.TestCase):
+
+    def test_loads_paused_at_position(self):
+        command = FamilySafeCutter.build_resume_command(
+            "C:\Videos\film.mkv", 12.32
+        )
+        self.assertEqual(command["name"], "loadfile")
+        self.assertEqual(command["url"], "C:\Videos\film.mkv")
+        self.assertEqual(command["flags"], "replace")
+        self.assertEqual(command["options"], "start=12.320000,pause=yes")
+
+    def test_negative_position_becomes_zero(self):
+        command = FamilySafeCutter.build_resume_command("a.mkv", -1.0)
+        self.assertEqual(command["options"], "start=0.000000,pause=yes")
