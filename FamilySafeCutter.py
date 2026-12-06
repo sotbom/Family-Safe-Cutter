@@ -190,7 +190,7 @@ class FamilySafeCutter:
         Normal Python execution:
 
             FamilySafeCutter/
-            ├── FamilySafeCutterV4.py
+            ├── FamilySafeCutter.py
             └── assets/
                 ├── ffmpeg.exe
                 └── ffprobe.exe

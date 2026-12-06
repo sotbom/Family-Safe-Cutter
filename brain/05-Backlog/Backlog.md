@@ -13,13 +13,13 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 1. Possible defects (found by code reading on 2026-12-06)
 | ID | Item | Status | Area |
 |---|---|---|---|
-| B-01 | README is stale: it names `FamilySafeCutterV4.py` and tells users to put FFmpeg on PATH. The app uses only bundled `assets/`. | ready | docs |
 | B-02 | MP4/MOV output with SRT subtitles: the command uses `-c:s srt`. MP4 needs `mov_text`. The export can fail. | to-verify | [[Export-Pipeline]] |
 | B-03 | Cancel: `CTRL_BREAK_EVENT` needs `CREATE_NEW_PROCESS_GROUP`, which the code does not set. Cancel can fail silently and FFmpeg can continue. | to-verify | [[Export-Pipeline]] |
 | B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. | to-verify | [[Preview-System]] |
 | B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Tk calls from a worker are not safe. | to-verify | [[Threading-and-UI-Queue]] |
 | B-06 | Retimed subtitles lose the language and title tags (only global metadata is mapped). | to-verify | [[Subtitle-Retiming]] |
 | B-09 | `ffmpeg_override` exists, but no UI control sets it (dead code). | idea | [[FFmpeg-Discovery-and-Packaging]] |
+| B-21 | The GUI shows the label ` // V4.0` (`FamilySafeCutter.py` line 565), but `APP_TITLE` is V1.1. Use one version value. | ready | [[UI-Theme]] |
 
 ## 2. Features and improvements
 | ID | Item | Status |
@@ -41,5 +41,6 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-01 | README refreshed: bundled FFmpeg, correct file name, release download. | [[2026-12-06-README-Refresh]] |
 | — | Export ETA display | before 2026-12-06 |
 | — | Windows exe with bundled FFmpeg | before 2026-12-06 |
