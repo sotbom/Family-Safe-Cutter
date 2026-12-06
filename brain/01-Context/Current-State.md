@@ -10,9 +10,10 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `2.0` on branch `ci/build-workflow` (`APP_VERSION` in `FamilySafeCutter.py`). The window title (`APP_TITLE`) and the header label show `V2.0`. The last release is `v1.1` (2026-10-03). Release `v2.0` waits for the merge and the tag.
+- Version: `2.0` (`APP_VERSION` in `FamilySafeCutter.py`). The window title (`APP_TITLE`) and the header label show `V2.0`.
+- Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `ci/build-workflow` (`build.yml`, version 2.0, B-10). Waits for the user to publish, merge and push the tag `v2.0`. B-27 is merged (pull request #8).
+- Open branch: none. `ci/build-workflow` is merged (pull request #9).
 - Builds: `build.yml` runs tests and a test build on each pull request and push to `main`. A tag `v*` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]]).
 
 ## 2. What works (confirmed by the user)
@@ -29,8 +30,9 @@ tags: [state]
 - [x] OPEN FOLDER button after export (B-11, merged in pull request #7).
 - [x] In-app player with sound and subtitles, keys Space / D / F / C / Esc / S, red cut overlay (B-27). Merged in pull request #8. It replaces PLAY AROUND CUT (B-15).
 - [x] Windows exe built by GitHub Actions, FFmpeg bundled, no console window (releases v1.0 and v1.1).
-- [ ] `build.yml` (tests + test build for each change) and the new `release.yml` — not run on GitHub yet.
-- [ ] License files in the zip (B-10) — the build checks them. Not run on GitHub yet.
+- [x] `build.yml` (tests + test build for each change): green on pull request #9 and on `main`. The new `release.yml`: green for `v2.0` (tests 15 s, build 2 min, release 21 s).
+- [x] LFS cache: the first 2 runs downloaded the LFS files. The release run used the cache (restore 4 s, `git lfs pull` 3 s).
+- [x] License files in the zip (B-10): the build step checked them. The zip was not opened by hand.
 
 ## 3. Automatic tests
 - Unit tests in `tests/` check `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
@@ -42,12 +44,12 @@ tags: [state]
 - OPEN FOLDER (B-11): the Explorer window was not opened in an automatic test. The user does this test.
 - Player (B-27): mpv closes during an export and starts again after it. Tested with a cancelled export, not with a full successful export (the PC had too little free memory).
 - Player (B-27): tested with generated videos, not with a real film. Not tested at 100 % or 150 % display scaling (only 125 %). Not tested in the packaged exe.
-- Version 2.0 exe: not built yet. Test it with [[PROC-005-Manual-Export-Test]] after the release.
+- Version 2.0 exe: built and released. Not tested yet. Test it with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER in the exe).
 
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
-| 2026-12-06 | `build.yml`: tests and a test build for each pull request and push to `main`. `release.yml` reuses it. Version 2.0. B-10: third-party notice and GPL text in the zip. | [[2026-12-06-Build-Workflow-And-Release-2-0]] |
+| 2026-12-06 | Release `v2.0` published by GitHub Actions. `build.yml`: tests and a test build for each pull request and push to `main`. `release.yml` reuses it. B-10: third-party notice and GPL text in the zip. | [[2026-12-06-Build-Workflow-And-Release-2-0]] |
 | 2026-12-06 | B-27: the user's export failed: the PC ran out of memory (about 1 GB free, export needs about 1.3 GB). Now the player closes during the export to free its memory. | [[2026-12-06-In-App-Player]] |
 | 2026-12-06 | B-27: in-app player (bundled mpv) with sound and subtitles, larger, keys Space / D / F / C, red overlay in cuts, playhead on the timeline. B-15 clip removed. | [[2026-12-06-In-App-Player]] |
 | 2026-12-06 | B-15: `▶ PLAY AROUND CUT` makes a short clip (3 s before and after the selected cut) and opens it in the default media player, with sound. | [[2026-12-06-Cut-Clip-Preview]] |
@@ -61,8 +63,6 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- The user publishes `ci/build-workflow`, makes the pull request, waits for the green check and merges.
-- The user pushes the tag `v2.0` ([[PROC-003-Make-A-Release]]). Then check the run and the release.
-- Test the v2.0 exe (player, CANCEL, OPEN FOLDER).
+- Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
 - The user changes the FFmpeg line in `CLAUDE.md` (mpv is bundled now) and adds `build.yml` to the commands section.
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
