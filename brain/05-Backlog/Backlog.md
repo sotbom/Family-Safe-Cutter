@@ -14,7 +14,7 @@ When an item is done, move it to the "Done" table and write the session log link
 | ID | Item | Status | Area |
 |---|---|---|---|
 | B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. Since B-27, only without mpv (PNG fallback). | to-verify | [[Preview-System]] |
-| B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Tk calls from a worker are not safe. Since B-27, only without mpv. A test script without `mainloop` got "main thread is not in main loop" on this path. | to-verify | [[Threading-and-UI-Queue]] |
+| B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Also `export_video` reads `quality_var` (via `get_crf`) in the worker thread. Tk calls from a worker are not safe. Since B-27, only without mpv. A test script without `mainloop` got "main thread is not in main loop" on this path. | to-verify | [[Threading-and-UI-Queue]] |
 | B-06 | Retimed subtitles lose the language and title tags (only global metadata is mapped). | to-verify | [[Subtitle-Retiming]] |
 | B-09 | `ffmpeg_override` exists, but no UI control sets it (dead code). | idea | [[FFmpeg-Discovery-and-Packaging]] |
 | B-22 | `calculate_kept_segments`: a cut that starts after the video end gives a kept segment past the end (duration 100, cut (120, 130) gives (0, 120)). Low risk: the timeline handles stay inside the video. Test: `test_cut_that_starts_after_the_end`. | to-verify | [[Timeline-and-Cuts]] |
@@ -32,6 +32,9 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-18 | Keep chapters, retimed to the new timeline. | idea |
 | B-19 | Split `FamilySafeCutter.py` into modules (tests exist now, see B-08 and [[ADR-006-Standard-Library-Unittest]]). | idea |
 | B-20 | Installer (Inno Setup) or onefile build. | idea |
+| B-28 | Out-of-memory export: show a clear message ("the PC ran out of memory; close programs or restart") when the FFmpeg error has `Cannot allocate memory` or `malloc ... failed`. The handler is in `poll_ui_queue` (not protected). | idea |
+| B-29 | Use fewer video encoder threads (for example `-threads:v 4`): export peak memory 1.27 GB → 0.87 GB, a bit slower. Changes the protected export command ([[ADR-001-Keep-V3-Export-Pipeline]]). | idea |
+| B-30 | Tie mpv to the app with a Windows job object, so mpv stops when the app crashes or is killed. | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done

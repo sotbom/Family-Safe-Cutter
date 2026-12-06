@@ -33,16 +33,18 @@ tags: [state]
 ## 3. Automatic tests
 - Unit tests in `tests/` check `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
 - Run them with `python -m unittest -v`. See [[PROC-002-Run-From-Source]] and [[ADR-006-Standard-Library-Unittest]].
-- Result on 2026-12-06: 92 tests, 89 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
+- Result on 2026-12-06: 94 tests, 91 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
 - CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
 - OPEN FOLDER (B-11): the Explorer window was not opened in an automatic test. The user does this test.
+- Player (B-27): mpv closes during an export and starts again after it. Tested with a cancelled export, not with a full successful export (the PC had too little free memory).
 - Player (B-27): tested with generated videos, not with a real film. Not tested at 100 % or 150 % display scaling (only 125 %). Not tested in the packaged exe.
 
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
+| 2026-12-06 | B-27: the user's export failed: the PC ran out of memory (about 1 GB free, export needs about 1.3 GB). Now the player closes during the export to free its memory. | [[2026-12-06-In-App-Player]] |
 | 2026-12-06 | B-27: in-app player (bundled mpv) with sound and subtitles, larger, keys Space / D / F / C, red overlay in cuts, playhead on the timeline. B-15 clip removed. | [[2026-12-06-In-App-Player]] |
 | 2026-12-06 | B-15: `▶ PLAY AROUND CUT` makes a short clip (3 s before and after the selected cut) and opens it in the default media player, with sound. | [[2026-12-06-Cut-Clip-Preview]] |
 | 2026-12-06 | B-11: OPEN FOLDER button in the status bar. After "EXPORT COMPLETE", it opens Explorer and selects the new file. | [[2026-12-06-Open-Output-Folder]] |

@@ -77,7 +77,7 @@ tags: [architecture, code-map]
 | 3252–3326 | `on_player_ready`, `on_player_state`, `on_player_error` | PLAYER | Queue message handlers. |
 | 3349–3418 | `build_cut_overlay`, `clear_overlay_command`, `on_video_resize`, `update_cut_overlay` | PLAYER | Red cut overlay (mpv `osd-overlay`). |
 | 3458 | `install_player_keys` | PLAYER | Bind tag `PlayerKeys` on each widget except text fields. |
-| 3380–3520 | `toggle_play`, `step_frame`, `cycle_subtitles`, `mark_cut_at_playhead`, `cancel_cut_mark`, `jump_to_selected_cut` | PLAYER | Space, D/F, S, C, Esc, double-click on a cut. |
+| 3519–3659 | `toggle_play`, `step_frame`, `cycle_subtitles`, `mark_cut_at_playhead`, `cancel_cut_mark`, `jump_to_selected_cut` | PLAYER | Space, D/F, S, C, Esc, double-click on a cut. |
 | 3704 | `get_crf` | EXPORT CALC | Quality → CRF 16 / 18 / 20. |
 | 3717 | `is_mp4_family_output` | EXPORT CALC | True for `.mp4` / `.mov` / `.m4v` output: use `mov_text`, skip attachments (B-02). |
 | 3735 | `calculate_kept_segments` | EXPORT CALC | Inverse of the cuts. |
@@ -111,6 +111,7 @@ tags: [architecture, code-map]
 | `last_output_file` | The last file that was exported without error. The OPEN FOLDER button uses it (B-11). |
 | `player_process`, `player_thread`, `player_commands`, `player_stop`, `player_ready` | Player process, IPC thread, command queue (B-27). |
 | `player_position`, `player_paused`, `player_fps`, `step_target`, `step_time` | Player state from mpv; last D/F target. |
+| `player_resume_position` | Frame time to load again after an export (mpv is closed during the export). |
 | `pending_cut_start`, `overlay_cut`, `overlay_dirty`, `preview_height` | C key start; red overlay state; player height. |
 
 ## 4. Unit tests (`tests/`)

@@ -50,3 +50,11 @@ The Tk window is "DPI unaware": Windows scales it. mpv is DPI aware. At 125 % sc
 
 ## 6. Fallback
 Without `assets/mpv.exe`, or after a player error, the status bar shows `MPV ● MISSING` or `MPV ● ERROR`. Then the PNG frame preview works as before ([[Preview-System]]). The player keys show "PLAYER OFFLINE".
+
+## 7. During an export
+The export can need more than 1 GB of memory (libx264, preset medium, 1080p: about 1.3 GB). mpv uses about 250–370 MB.
+1. `start_export` calls `unload_player_for_export`: it keeps the frame time in `player_resume_position` and closes mpv (`stop_player`). The status shows `MPV ● OFF (EXPORT)`. The player area shows `EXPORTING // PLAYER IS OFF TO SAVE MEMORY`.
+2. The player keys show `EXPORT RUNNING` (`export_is_running`). A handle move does not start a PNG preview.
+3. The `finished` message (always sent: done, failed or cancelled) calls `reload_player_after_export`. It starts mpv again. `on_player_ready` loads the video paused at the same frame (`build_resume_command`: `loadfile` with `start=…,pause=yes`).
+
+Only `stop` (unload the file, keep mpv open) freed only about 10 % (256 → 233 MB), so mpv closes completely.

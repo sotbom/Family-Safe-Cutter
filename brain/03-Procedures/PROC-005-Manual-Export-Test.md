@@ -29,7 +29,7 @@ Keep test media outside the repository.
 9. Add a third cut that overlaps the second cut. Make sure that the two cuts merge.
 10. Remove one cut. Add it again.
 11. Player (B-27): press Space. Make sure that the video plays in the app with sound and subtitles. Press Space again to pause. Press F and D. Make sure that the picture moves one frame. Press C, play on, press C again. Make sure that a new cut shows in the list and on the timeline. Play through a cut. Make sure that the red overlay shows only inside the cut. Double-click a cut. Make sure that the player goes to 3 s before it.
-12. Click EXPORT.
+12. Click EXPORT. Make sure that the status shows `MPV ● OFF (EXPORT)` and the player shows "PLAYER IS OFF TO SAVE MEMORY". After the export, make sure that the player shows the same frame again.
 13. Make sure that the progress bar and the ETA change.
 14. Wait for "EXPORT COMPLETE". Make sure that OPEN FOLDER is disabled during the export and enabled after it.
 15. Click OPEN FOLDER. Make sure that Explorer opens the output folder and selects the new file (B-11).

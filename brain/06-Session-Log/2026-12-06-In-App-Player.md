@@ -34,7 +34,7 @@ Replace the B-15 external clip with a player in the app: video with sound and su
 
 ## Tests
 - [x] Syntax check — result: OK.
-- [x] `python -m unittest` — result: 92 tests, 89 pass, 3 expected failures (known).
+- [x] `python -m unittest` — result: 92 tests, 89 pass, 3 expected failures (known). After the follow-up: 94 tests.
 - [x] Real player test (script, the real app window, bundled mpv, generated MKV with 2 audio streams and SRT subtitles): 21 of 21 checks pass. Space play/pause; seek; F/D one frame; 5 quick D = 5 frames back; 10 quick F = 10 frames forward; C, C adds the cut; red overlay on inside the cut and off after it, also during playback; Esc; double-click jump; a real mouse click on the video and then a real Space key press still controls the player (keyboard focus stays with the app); mpv stops at close.
 - [x] Frame steps at 23.976 fps: exact frames (121, 128, 125, 124 from frame 120).
 - [x] Screenshots: red overlay and subtitles show; the picture fits the frame at 125 % display scaling.
@@ -53,6 +53,29 @@ Replace the B-15 external clip with a player in the app: video with sound and su
 - With `--sid=auto`, subtitles did not show. Cause: this mpv version selects only tracks with the "default" flag. Fix: `--sid=1`.
 - The first window height (980 px) was taller than a 1536 × 960 screen. Fix: `window_layout`.
 - The test script without `mainloop` showed B-05 in the PNG fallback ("main thread is not in main loop"). With mpv, that call is now thread safe.
+
+## Follow-up: export failed with "Cannot allocate memory"
+The user's export failed. The error dialog showed many `[sost#0:N/srt] ... Cannot allocate memory` lines and `frame= 0`.
+
+Verification:
+- Reproduced with the real `export_video` on a generated 1080p MKV (2 audio, 20 SRT tracks). The same error occurred also with 1 SRT track.
+- The exact FFmpeg command, run alone, showed the first error: `x264 [error]: malloc of size 7088704 failed`. The subtitle errors only follow it.
+- The PC had 7.5 GB RAM and only 0.8–1.1 GB of free commit memory (of 30.5 GB). The largest process was `ElevocControlService` (4.2 GB).
+- Measured peak memory of the export (Windows peak commit): preset medium 1,273 MB; preset ultrafast 703 MB; preset medium with 4 video threads 874 MB. When more memory was free, the same command passed.
+- Conclusion: not a defect in the export code. The PC did not have enough free memory.
+
+User decision: only "free the player memory during the export". No change to the export engine.
+
+Change (commit `59f5eaf`): mpv closes when EXPORT starts and starts again after the export, paused at the same frame. See [[Player]] section 7.
+
+Tests:
+- [x] `python -m unittest`: 94 tests, 91 pass, 3 expected failures.
+- [x] Real test (export, then cancel): mpv closes (286 MB freed, `MPV ● OFF (EXPORT)`), keys blocked, mpv starts again at 150.000 s paused, F works. 8 of 8 checks pass. The player test (21 checks) passes again.
+- [ ] A full successful export with the restart: not possible on this PC at the time (free commit 0.76 GB, FFmpeg failed with `get_buffer() failed`). The restart uses the same `finished` message as the cancel test.
+
+Problems:
+- Three `mpv.exe` processes from Claude's own debug scripts (started 19:41–19:42, about 320 MB) stayed open. Claude could not close them (blocked by the auto-mode check). The user closes them in Task Manager.
+- A test script without Tk `mainloop` fails in `export_video` with "main thread is not in main loop": `get_crf` reads a Tk variable from the worker thread. The real app runs `mainloop`, so this does not occur there. Same type as B-05.
 
 ## Next
 - The user tests the player and merges the pull request.
