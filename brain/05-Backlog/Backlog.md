@@ -20,8 +20,6 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-06 | Retimed subtitles lose the language and title tags (only global metadata is mapped). | to-verify | [[Subtitle-Retiming]] |
 | B-09 | `ffmpeg_override` exists, but no UI control sets it (dead code). | idea | [[FFmpeg-Discovery-and-Packaging]] |
 | B-22 | `calculate_kept_segments`: a cut that starts after the video end gives a kept segment past the end (duration 100, cut (120, 130) gives (0, 120)). Low risk: the timeline handles stay inside the video. Test: `test_cut_that_starts_after_the_end`. | to-verify | [[Timeline-and-Cuts]] |
-| B-23 | `retime_srt`: an SRT file with two blank lines between blocks gives a block with two number lines. Test: `test_extra_blank_lines_between_blocks`. | to-verify | [[Subtitle-Retiming]] |
-| B-24 | `retime_srt`: a time line with position tags (`X1:100 X2:200 ...`) does not parse, and the subtitle is removed with no message. Test: `test_time_line_with_position_tags`. | to-verify | [[Subtitle-Retiming]] |
 | B-21 | The GUI shows the label ` // V4.0` (`FamilySafeCutter.py` line 565), but `APP_TITLE` is V1.1. Use one version value. | ready | [[UI-Theme]] |
 
 ## 2. Features and improvements
@@ -43,6 +41,8 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-23 | Closed, not reachable. `retime_srt` fails on an SRT file with two blank lines between blocks. But it only reads the SRT copy from `extract_subtitle`, and FFmpeg removes the extra blank lines. No code change ([[ADR-001-Keep-V3-Export-Pipeline]]). The test stays as an expected failure. | [[2026-12-06-Unit-Tests]] |
+| B-24 | Closed, not reachable. `retime_srt` fails on SRT position tags (`X1:100 ...`). FFmpeg changes these tags to `{\an5}` in the copy from `extract_subtitle`. No code change. The test stays as an expected failure. | [[2026-12-06-Unit-Tests]] |
 | B-08 | Unit tests (`unittest`) for `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, SRT time helpers. | [[2026-12-06-Unit-Tests]] |
 | B-01 | README refreshed: bundled FFmpeg, correct file name, release download. | [[2026-12-06-README-Refresh]] |
 | — | Export ETA display | before 2026-12-06 |

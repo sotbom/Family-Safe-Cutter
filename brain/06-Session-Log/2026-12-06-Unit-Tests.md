@@ -37,7 +37,11 @@ The tests found three possible defects. They are marked `@unittest.expectedFailu
 - B-23: an SRT file with two blank lines between blocks gives a block with two number lines (for example `2` and `2`). The cause: the block text starts with an empty line, and the renumber step writes the number on that empty line.
 - B-24: an SRT time line with position tags (`... --> 00:00:02,000 X1:100 X2:200`) does not parse. `retime_srt` removes that subtitle and shows no message.
 
+Follow-up check for B-23 and B-24:
+- `retime_srt` only reads the SRT copy that FFmpeg writes in `extract_subtitle`.
+- Test with the bundled FFmpeg: an SRT file with both problems went in. FFmpeg wrote one blank line between blocks, and it changed the position tags to `{\an5}`. The result was the same through an MKV file.
+- Thus the app cannot reach B-23 and B-24. The user decided not to change the protected code. Both items are closed in [[Backlog]]. Their tests stay as expected failures, with a comment.
+
 ## Next
 - The user publishes the branch `test/unit-tests` and merges the pull request.
-- Decide if B-23 and B-24 need a fix. A fix changes protected code, so the user must ask for it. Then remove `@unittest.expectedFailure` from the matching test.
 - Verify defects B-03, B-02, B-04, B-05.

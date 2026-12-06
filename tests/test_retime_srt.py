@@ -166,11 +166,18 @@ class RetimeSrtTests(unittest.TestCase):
     def test_empty_file_gives_empty_output(self):
         self.assertEqual(self.retime(""), "")
 
-    # ---- possible bugs (found by code reading) ----------------------
+    # ---- known limits (found by code reading) -----------------------
+    # retime_srt fails on the two raw SRT inputs below. In the app this
+    # cannot happen: retime_srt only reads the SRT copy that FFmpeg
+    # writes in extract_subtitle, and FFmpeg removes extra blank lines
+    # and changes position tags to "{\an5}". Checked with the bundled
+    # FFmpeg on 2026-12-06. The user decided not to change the
+    # protected code (Backlog B-23 and B-24, closed: not reachable).
+    # If retime_srt ever reads SRT files directly, fix these first.
 
     @unittest.expectedFailure
     def test_extra_blank_lines_between_blocks(self):
-        # POSSIBLE BUG (Backlog B-23, to-verify):
+        # KNOWN LIMIT (Backlog B-23, closed: not reachable in the app):
         # Some SRT files have two blank lines between blocks.
         # The next block then starts with an empty line. Renumbering
         # writes the new number on that empty line, so the old number
@@ -187,7 +194,7 @@ class RetimeSrtTests(unittest.TestCase):
 
     @unittest.expectedFailure
     def test_time_line_with_position_tags(self):
-        # POSSIBLE BUG (Backlog B-24, to-verify):
+        # KNOWN LIMIT (Backlog B-24, closed: not reachable in the app):
         # The SRT format allows position tags after the end time,
         # for example "X1:100 X2:200 Y1:10 Y2:50". The end time
         # then does not parse, and the subtitle is silently removed.

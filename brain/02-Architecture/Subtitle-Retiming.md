@@ -39,7 +39,9 @@ Result:
 Cut (20 s, 40 s). Subtitle 45 s → 47 s becomes 25 s → 27 s.
 
 ## 5. Possible improvements
-See [[Backlog]]: B-02 (MP4 output), B-06 (language tags), B-07 (other formats), B-23 (two blank lines between blocks), B-24 (position tags).
+See [[Backlog]]: B-02 (MP4 output), B-06 (language tags), B-07 (other formats), B-23 and B-24 (closed: not reachable).
+
+> [!warning] `retime_srt` expects clean SRT text, as FFmpeg writes it in `extract_subtitle`. It fails on two blank lines between blocks and on position tags (B-23, B-24). Do not give it a raw SRT file from the user without a fix.
 
 ## 6. Tests
 `tests/test_retime_srt.py` tests this algorithm, and the examples in section 4. Run `python -m unittest -v` before and after each change. See [[ADR-006-Standard-Library-Unittest]].
