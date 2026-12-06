@@ -10,26 +10,43 @@ tags: [procedure, release]
 
 ## Applicability
 Use this procedure to publish a new Windows exe on GitHub.
+The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-Build-Workflow-For-Each-Change]].
 
 ## Procedure
 > [!warning] Do the full test in [[PROC-005-Manual-Export-Test]] before a release.
 
-1. Merge all changes to `main`.
-2. Change `APP_VERSION` in `FamilySafeCutter.py` to the new version (for example `"1.2"`). The window title and the header label use this value.
-3. Commit and push this change.
-4. In GitHub Desktop, open the **History** tab.
-5. Right-click the last commit. Select **Create Tag**.
-6. Type the tag name, for example `v1.2.0`.
-7. Push the tag. (Select **Push origin**.)
-8. On GitHub, open **Actions**. Wait for "FamilySafeCutter Windows Release" to finish.
-9. Open **Releases**. Download `FamilySafeCutter-Windows-x64.zip`.
-10. Extract the zip. Start `FamilySafeCutter.exe`.
-11. Do [[PROC-005-Manual-Export-Test]] with the exe.
-12. Update [[Current-State]].
+### A. Prepare the release (on a branch)
+1. Make a branch, for example `release/2.1`.
+2. Change `APP_VERSION` in `FamilySafeCutter.py` to the new version (for example `"2.1"`). The window title and the header label use this value.
+3. Change `.github/RELEASE_NOTES.md`: write the new version and the changes since the last release.
+4. Commit. In GitHub Desktop, select **Publish branch** (or **Push origin**).
+5. Select **Create Pull Request**. On GitHub, wait for the check **FamilySafeCutter Build** to show a green tick.
+   If the check is red, open **Details** and read the failed step.
+6. Select **Merge pull request**.
+7. In GitHub Desktop, select the `main` branch. Select **Fetch origin**, then **Pull origin**.
+
+### B. Make the tag
+1. In GitHub Desktop, open the **History** tab on `main`.
+2. Right-click the newest commit (the merge commit). Select **Create Tag...**.
+3. Type the tag name, for example `v2.1`. The name must start with `v`. Select **Create Tag**.
+4. Select **Push origin**. GitHub Desktop pushes the tag together with the branch.
+
+### C. Check the release
+1. On GitHub, open **Actions**. Open the run of **FamilySafeCutter Windows Release** for the tag.
+2. Wait for the 3 jobs to finish: `Unit tests`, `Build Windows x64`, `Publish GitHub Release` (about 10 minutes).
+3. Open **Releases**. Download `FamilySafeCutter-Windows-x64.zip`.
+4. Extract the zip. Start `FamilySafeCutter.exe`.
+5. Do [[PROC-005-Manual-Export-Test]] with the exe.
+6. Update [[Current-State]].
 
 ## Alternative (terminal)
-1. Type `git tag v1.2.0`.
-2. Type `git push origin v1.2.0`.
+1. Type `git tag v2.1` on the updated `main`.
+2. Type `git push origin v2.1`.
 
-## Manual build without a release
-On GitHub, open **Actions** → the workflow → **Run workflow**. The zip is a build artifact only.
+> [!note] Do not use "Draft a new release" on the GitHub web page.
+> The release workflow makes the release itself. A second release made by hand can conflict with it.
+
+## Test build without a release
+Each pull request and each push to `main` runs **FamilySafeCutter Build**. Open the run in **Actions**.
+The zip is in the **Artifacts** section at the bottom of the run page, for 14 days.
+You can also open **Actions** → **FamilySafeCutter Build** → **Run workflow**.

@@ -1,0 +1,314 @@
+name: FamilySafeCutter Build
+
+# This workflow checks every change:
+#   1. "test"  job: syntax check + unit tests (no FFmpeg needed).
+#   2. "build" job: builds the Windows exe with PyInstaller and
+#      uploads FamilySafeCutter-Windows-x64.zip as a workflow artifact.
+#
+# It does NOT make a GitHub Release.
+# release.yml calls this workflow (workflow_call) for a tag "v*",
+# and then makes the release from the zip.
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+
+  # ====================================================
+  # TEST
+  # ====================================================
+
+  test:
+
+    name: Unit tests
+
+    runs-on: windows-latest
+
+    steps:
+
+      # The tests do not need FFmpeg or mpv.
+      # So this checkout does not download the Git LFS files.
+      - name: Checkout repository (no LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Syntax check
+        shell: cmd
+        run: python -c "import ast;ast.parse(open('FamilySafeCutter.py',encoding='utf-8').read())"
+
+      - name: Run unit tests
+        shell: cmd
+        run: python -m unittest -v
+
+  # ====================================================
+  # BUILD
+  # ====================================================
+
+  build:
+
+    name: Build Windows x64
+
+    needs: test
+
+    runs-on: windows-latest
+
+    steps:
+
+      # ------------------------------------------------
+      # CHECKOUT WITH CACHED LFS FILES
+      # ------------------------------------------------
+      # ffmpeg.exe, ffprobe.exe and mpv.exe are about 570 MB in Git LFS.
+      # GitHub gives only a small free LFS download quota each month.
+      # So we keep the LFS files in the Actions cache. A new download
+      # from LFS occurs only when one of the exe files changes.
+
+      - name: Checkout repository (LFS files later)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: List LFS files (cache key)
+        shell: bash
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+
+      - name: Restore LFS cache
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+
+      - name: Get LFS files
+        shell: bash
+        run: git lfs pull
+
+      # ------------------------------------------------
+      # VERIFY LFS BINARIES
+      # ------------------------------------------------
+
+      - name: Verify FFmpeg and mpv assets
+        shell: cmd
+        run: |
+          echo Checking bundled binaries...
+
+          if not exist "assets\ffmpeg.exe" (
+            echo ERROR: assets\ffmpeg.exe was not found.
+            exit /b 1
+          )
+
+          if not exist "assets\ffprobe.exe" (
+            echo ERROR: assets\ffprobe.exe was not found.
+            exit /b 1
+          )
+
+          if not exist "assets\mpv.exe" (
+            echo ERROR: assets\mpv.exe was not found.
+            exit /b 1
+          )
+
+          if not exist "icon.ico" (
+            echo ERROR: icon.ico was not found.
+            exit /b 1
+          )
+
+          echo.
+          echo Assets found:
+          dir assets\ffmpeg.exe
+          dir assets\ffprobe.exe
+          dir assets\mpv.exe
+
+      # A Git LFS "pointer" file is only about 130 bytes.
+      # A real exe is many MB. This step stops the build
+      # if LFS did not give the real files.
+      - name: Verify assets are real files, not LFS pointers
+        shell: powershell
+        run: |
+          foreach ($name in "ffmpeg.exe", "ffprobe.exe", "mpv.exe") {
+            $size = (Get-Item "assets\$name").Length
+            Write-Host "$name : $size bytes"
+            if ($size -lt 1000000) {
+              Write-Error "assets\$name is too small. It is an LFS pointer, not the real exe."
+              exit 1
+            }
+          }
+
+      # ------------------------------------------------
+      # PYTHON
+      # ------------------------------------------------
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Install build dependencies
+        shell: cmd
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+
+      # ------------------------------------------------
+      # BUILD
+      # ------------------------------------------------
+
+      - name: Build FamilySafeCutter
+        shell: cmd
+        run: |
+          pyinstaller ^
+            --clean ^
+            --noconfirm ^
+            --onedir ^
+            --windowed ^
+            --name FamilySafeCutter ^
+            --icon "icon.ico" ^
+            --add-data "assets;assets" ^
+            --add-data "icon.ico;." ^
+            FamilySafeCutter.py
+
+      # ------------------------------------------------
+      # LICENSE FILES (Backlog B-10)
+      # ------------------------------------------------
+      # Put the license files next to FamilySafeCutter.exe,
+      # so the user sees them when the zip is extracted.
+
+      - name: Add license files
+        shell: cmd
+        run: |
+          copy /Y "LICENSE" "dist\FamilySafeCutter\LICENSE.txt"
+          if errorlevel 1 exit /b 1
+          copy /Y "THIRD-PARTY-NOTICES.txt" "dist\FamilySafeCutter\THIRD-PARTY-NOTICES.txt"
+          if errorlevel 1 exit /b 1
+          xcopy /Y /I "licenses" "dist\FamilySafeCutter\licenses"
+          if errorlevel 1 exit /b 1
+
+      # ------------------------------------------------
+      # VERIFY PYINSTALLER OUTPUT
+      # ------------------------------------------------
+
+      - name: Verify application build
+        shell: cmd
+        run: |
+          echo Checking executable...
+
+          if not exist "dist\FamilySafeCutter\FamilySafeCutter.exe" (
+            echo ERROR: FamilySafeCutter.exe was not created.
+            exit /b 1
+          )
+
+          echo.
+          echo Checking bundled FFmpeg...
+
+          if not exist "dist\FamilySafeCutter\_internal\assets\ffmpeg.exe" (
+            echo ERROR: Bundled ffmpeg.exe was not found.
+            exit /b 1
+          )
+
+          echo.
+          echo Checking bundled FFprobe...
+
+          if not exist "dist\FamilySafeCutter\_internal\assets\ffprobe.exe" (
+            echo ERROR: Bundled ffprobe.exe was not found.
+            exit /b 1
+          )
+
+          echo.
+          echo Checking bundled mpv player...
+
+          if not exist "dist\FamilySafeCutter\_internal\assets\mpv.exe" (
+            echo ERROR: Bundled mpv.exe was not found.
+            exit /b 1
+          )
+
+          echo.
+          echo Checking bundled application icon...
+
+          if not exist "dist\FamilySafeCutter\_internal\icon.ico" (
+            echo ERROR: Bundled icon.ico was not found.
+            exit /b 1
+          )
+
+          echo.
+          echo Checking license files...
+
+          if not exist "dist\FamilySafeCutter\LICENSE.txt" (
+            echo ERROR: LICENSE.txt was not found.
+            exit /b 1
+          )
+
+          if not exist "dist\FamilySafeCutter\THIRD-PARTY-NOTICES.txt" (
+            echo ERROR: THIRD-PARTY-NOTICES.txt was not found.
+            exit /b 1
+          )
+
+          if not exist "dist\FamilySafeCutter\licenses\GPL-3.0.txt" (
+            echo ERROR: licenses\GPL-3.0.txt was not found.
+            exit /b 1
+          )
+
+          echo.
+          echo ==========================================
+          echo BUILD VERIFICATION SUCCESSFUL
+          echo ==========================================
+
+          echo.
+          dir "dist\FamilySafeCutter"
+          dir "dist\FamilySafeCutter\_internal\assets"
+
+      # ------------------------------------------------
+      # CREATE AND VERIFY ZIP
+      # ------------------------------------------------
+
+      - name: Create ZIP
+        shell: powershell
+        run: |
+          Compress-Archive `
+            -Path "dist\FamilySafeCutter\*" `
+            -DestinationPath "FamilySafeCutter-Windows-x64.zip" `
+            -CompressionLevel Optimal
+
+      - name: Verify ZIP
+        shell: powershell
+        run: |
+          if (!(Test-Path "FamilySafeCutter-Windows-x64.zip")) {
+            Write-Error "ZIP was not created."
+            exit 1
+          }
+
+          $size = (Get-Item "FamilySafeCutter-Windows-x64.zip").Length
+
+          Write-Host "ZIP created successfully."
+          Write-Host "Size: $size bytes"
+
+      # ------------------------------------------------
+      # UPLOAD ARTIFACT
+      # ------------------------------------------------
+      # The zip is kept for 14 days on the Actions run page.
+      # release.yml downloads this artifact to make the release.
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FamilySafeCutter-Windows-x64
+          path: FamilySafeCutter-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

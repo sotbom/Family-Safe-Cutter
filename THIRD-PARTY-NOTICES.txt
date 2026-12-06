@@ -1,0 +1,66 @@
+THIRD-PARTY NOTICES - Family-Safe-Cutter
+=========================================
+
+Family-Safe-Cutter itself is licensed under the MIT License (see LICENSE.txt).
+
+This program includes the separate programs listed below, unchanged,
+in the folder _internal\assets\. Family-Safe-Cutter starts them as
+separate programs. They are NOT under the MIT License. Each one has
+its own license, listed here.
+
+
+1. FFmpeg (ffmpeg.exe, ffprobe.exe)
+-----------------------------------
+Copyright (c) 2000-2026 the FFmpeg developers
+Website:  https://ffmpeg.org/
+Build:    "full" Windows build from gyan.dev
+          https://www.gyan.dev/ffmpeg/builds/
+Version:  2026-08-17-git-426841da9d-full_build-www.gyan.dev
+License:  GNU General Public License, version 3 (GPLv3).
+          This build is configured with --enable-gpl --enable-version3,
+          so the binaries are under the GPLv3.
+          Full text: licenses\GPL-3.0.txt
+Source code:
+          FFmpeg source (git commit 426841da9d):
+            https://git.ffmpeg.org/ffmpeg.git
+            https://github.com/FFmpeg/FFmpeg/commit/426841da9d
+          Build scripts and the source of the included libraries:
+            https://www.gyan.dev/ffmpeg/builds/
+          FFmpeg legal information: https://ffmpeg.org/legal.html
+
+
+2. mpv (mpv.exe)
+----------------
+Copyright (c) 2000-2026 mpv/MPlayer/mplayer2 projects
+Website:  https://mpv.io/
+Build:    Windows build from shinchiro/mpv-winbuild-cmake, release 20261204
+          https://github.com/shinchiro/mpv-winbuild-cmake/releases
+Version:  mpv v0.42.0-248-g97f1d5071
+License:  GNU General Public License, version 2 or later (GPLv2+).
+          This build includes GPL libraries (for example FFmpeg with GPL
+          parts), so the binary is under the GPL. The GPLv3 text is in
+          licenses\GPL-3.0.txt.
+Source code:
+          mpv source (git commit 97f1d5071):
+            https://github.com/mpv-player/mpv/commit/97f1d5071
+          Build scripts and the source of the included libraries:
+            https://github.com/shinchiro/mpv-winbuild-cmake
+          mpv license information:
+            https://github.com/mpv-player/mpv/blob/master/Copyright
+
+
+Written offer for source code
+-----------------------------
+If you cannot get the source code from the links above, open an issue at
+https://github.com/sotbom/Family-Safe-Cutter/issues
+and we will give you the complete corresponding source code of the
+FFmpeg and mpv binaries in this release.
+
+
+3. Python runtime (bundled by PyInstaller)
+------------------------------------------
+The exe contains the Python 3.12 runtime and Tcl/Tk.
+Python: Python Software Foundation License, https://docs.python.org/3/license.html
+Tcl/Tk: BSD-style license, https://www.tcl.tk/software/tcltk/license.html
+PyInstaller bootloader: GPL with a special exception that allows
+distribution of programs built with it, https://pyinstaller.org/en/stable/license.html
