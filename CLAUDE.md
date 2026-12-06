@@ -15,6 +15,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 ## 2. Commands
 
 - Run from source (Windows): `python FamilySafeCutter.py`
+- Unit tests (any OS, no window, no FFmpeg): `python -m unittest -v` (`tests/`, standard-library `unittest`).
 - Syntax check (any OS): `python -c "import ast;ast.parse(open('FamilySafeCutter.py',encoding='utf-8').read())"`
 - Release: push a tag `vX.Y.Z` → `.github/workflows/release.yml` builds a PyInstaller
   `--onedir --windowed` exe and attaches `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
@@ -28,7 +29,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
    `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `export_video`.
    Reason: [[ADR-001-Keep-V3-Export-Pipeline]] (`brain/04-Decisions/`).
 2. In the FFmpeg export command, **all `-i` inputs come first**, then filters, maps, codecs.
-3. Make **small, incremental** changes. One change → test → commit.
+3. Make **small, incremental** changes. One change → `python -m unittest` + test → commit.
 4. Worker threads must **not** touch Tkinter widgets. Send messages via `self.ui_queue`
    and handle them in `poll_ui_queue`.
 5. All FFmpeg/FFprobe calls must pass `**self.subprocess_kwargs()` (hides console windows).
