@@ -37,7 +37,7 @@ Keep test media outside the repository.
 17. Make sure that the subtitles are in sync after each cut.
 18. Make sure that the subtitle font is correct (attachment).
 19. Start a new export. Click CANCEL during the export.
-20. Make sure that the app stops the export and deletes the partial output file.
+20. Make sure that the app stops the export and deletes the partial output file. Make sure that no `ffmpeg.exe` process stays in Task Manager (B-03).
 21. Close the app during an export. Make sure that no `ffmpeg.exe` process stays in Task Manager.
 
 ## Result
