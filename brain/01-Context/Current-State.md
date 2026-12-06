@@ -11,7 +11,8 @@ tags: [state]
 
 ## 1. Version
 - Application title: `FAMILY-SAFE CUTTER - V1.1` (`APP_TITLE` in `FamilySafeCutter.py`).
-- Branch for development: `main`. Claude cloud sessions use `claude/...` branches.
+- Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
+- Open branch: `docs/readme-refresh` (waits for the user to merge the pull request).
 - Releases: tags `v*` start the Windows build.
 
 ## 2. What works (confirmed by the user)
@@ -33,8 +34,10 @@ tags: [state]
 ## 4. Recent changes
 | Date | Change | Note |
 |---|---|---|
+| 2026-12-06 | README refreshed (B-01): bundled FFmpeg, correct file name, release download. Work method decided: [[ADR-005-Branch-And-PR-Per-Task]]. | [[2026-12-06-README-Refresh]] |
 | 2026-12-06 | Project Brain and `CLAUDE.md` added. Old handoff moved to `07-Reference`. | [[2026-12-06-Brain-Setup]] |
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 5. Next step
-- The user selects the next feature from [[Backlog]].
+- The user merges the `docs/readme-refresh` pull request.
+- Then: B-08 unit tests, then verify defects B-03, B-02, B-04, B-05 (see [[Backlog]]).

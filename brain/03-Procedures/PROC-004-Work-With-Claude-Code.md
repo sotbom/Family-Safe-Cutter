@@ -48,6 +48,18 @@ Both modes read `CLAUDE.md` automatically. Both can read and update this vault.
 5. Do [[PROC-002-Run-From-Source]] on your PC.
 6. Merge the branch when the test is satisfactory.
 
+## Procedure D — Do one task (Claude Code Desktop app)
+Rule: [[ADR-005-Branch-And-PR-Per-Task]]. Keep worktrees off.
+1. Start a new session in the Code tab. Select the repository folder.
+2. Select plan mode. Describe the task.
+3. Read the plan. Approve it or correct it.
+4. Claude makes a branch from `main`, makes the change, and does the checks.
+5. Do [[PROC-002-Run-From-Source]]. For export changes, also do [[PROC-005-Manual-Export-Test]].
+6. Claude updates this vault (`/update-brain`), commits, and pushes the branch.
+7. In GitHub Desktop, select the branch. Select **Create Pull Request**. The browser opens GitHub.
+8. On GitHub, read **Files changed**. Select **Merge pull request**, then **Confirm merge**, then **Delete branch**.
+9. In GitHub Desktop, select `main`. Select **Fetch origin**, then **Pull origin**.
+
 ## Good prompts
 - "Read brain/02-Architecture/Export-Pipeline.md. Then add …"
 - "Do not change the protected export code. Only change the UI for …"
