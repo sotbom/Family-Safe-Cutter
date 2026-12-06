@@ -1,7 +1,7 @@
 ---
 type: session-log
 date: 2026-12-06
-status: in-progress
+status: done
 tool: Claude Code (local)
 branch: ci/build-on-release-only
 tags: [session, ci]
@@ -21,15 +21,15 @@ Stop the full exe build on each pull request. Build and publish only for a relea
 - [x] `python -m unittest`: 94 tests, OK (3 expected failures).
 - [x] Syntax check: OK.
 - [x] Workflow file: no tabs, indentation correct, checked by eye.
-- [ ] On GitHub: the pull request for this branch must show only `Unit tests` (green) and `Build Windows x64` as skipped. Not seen yet.
+- [x] On GitHub: pull request #11 (run 47681455644) and the push to `main` after the merge (run 47681534286): `Unit tests` green, `Build Windows x64` skipped. The user checked it too.
+- [x] The `CLAUDE.md`-only commit `e32b3dc` started no workflow (`paths-ignore` works).
 - [ ] The build for a tag after this change — not tested until the next release, or a manual run.
 
 ## Decisions
 - [[ADR-009-Build-Exe-Only-For-Releases]]
 
 ## Problems
-- The user said that `CLAUDE.md` was changed, but the change is not in `main` in this folder. The user must add the lines again.
+- The first `CLAUDE.md` change of the user was not saved. The user added the lines again in commit `e32b3dc` (mpv line, CI line).
 
 ## Next
-- The user publishes `ci/build-on-release-only`, makes the pull request, checks that the build job is skipped, and merges.
 - Optional: click **Run workflow** on **FamilySafeCutter Build** to check that a manual build still works.

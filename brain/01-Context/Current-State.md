@@ -13,7 +13,7 @@ tags: [state]
 - Version: `2.0` (`APP_VERSION` in `FamilySafeCutter.py`). The window title (`APP_TITLE`) and the header label show `V2.0`.
 - Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `ci/build-on-release-only` (ADR-009). Waits for the user to publish and merge.
+- Open branch: none. `ci/build-on-release-only` is merged (pull request #11).
 - Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `v*` or a manual **Run workflow**. A tag `v*` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
 - Release plan: work on 2.1, 2.2, 2.3 without a release. Publish the next release at 3.0. Only a tag publishes.
 
@@ -31,6 +31,7 @@ tags: [state]
 - [x] OPEN FOLDER button after export (B-11, merged in pull request #7).
 - [x] In-app player with sound and subtitles, keys Space / D / F / C / Esc / S, red cut overlay (B-27). Merged in pull request #8. It replaces PLAY AROUND CUT (B-15).
 - [x] Windows exe built by GitHub Actions, FFmpeg bundled, no console window (releases v1.0 and v1.1).
+- [x] Since pull request #11: pull requests and pushes to `main` run only `Unit tests`. `Build Windows x64` shows as skipped (checked on GitHub by the user and by Claude). A commit that changes only `CLAUDE.md` started no workflow.
 - [x] `build.yml` (tests + test build for each change): green on pull request #9 and on `main`. The new `release.yml`: green for `v2.0` (tests 15 s, build 2 min, release 21 s).
 - [x] LFS cache: the first 2 runs downloaded the LFS files. The release run used the cache (restore 4 s, `git lfs pull` 3 s).
 - [x] License files in the zip (B-10): the build step checked them. The zip was not opened by hand.
@@ -66,5 +67,4 @@ tags: [state]
 
 ## 6. Next step
 - Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
-- The user changes the FFmpeg line and the Release line in `CLAUDE.md` (mpv is bundled; `build.yml` builds the exe only for a tag or a manual run). The change is not in `main` yet.
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
