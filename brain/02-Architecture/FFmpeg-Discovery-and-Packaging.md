@@ -18,6 +18,7 @@ It does not use `PATH`. It does not use `C:\ffmpeg`. (The README is wrong here. 
 | PyInstaller onefile | `sys._MEIPASS` (temporary `_MEI...` folder) `/assets` |
 
 `find_ffmpeg` first checks `self.ffmpeg_override`. No UI control sets it now.
+`find_mpv` finds `assets/mpv.exe` the same way (B-27). See [[Player]].
 
 ## 2. Hidden console windows
 `subprocess_kwargs` adds `STARTUPINFO(SW_HIDE)` and `CREATE_NO_WINDOW` on Windows.
@@ -26,7 +27,7 @@ Use it on each subprocess call.
 ## 3. Build (GitHub Actions)
 Workflow: `.github/workflows/release.yml`. Trigger: tag `v*` or manual run.
 1. Checkout with Git LFS.
-2. Check that `assets/ffmpeg.exe`, `assets/ffprobe.exe`, `icon.ico` exist.
+2. Check that `assets/ffmpeg.exe`, `assets/ffprobe.exe`, `assets/mpv.exe`, `icon.ico` exist.
 3. Install Python 3.12 and PyInstaller.
 4. Run:
    ```
