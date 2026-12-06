@@ -2223,6 +2223,25 @@ class FamilySafeCutter:
 
         return "20"
 
+    @staticmethod
+    def is_mp4_family_output(path):
+
+        """
+        True when the output is MP4, MOV or M4V.
+
+        These containers cannot store SubRip (srt) subtitles or
+        font attachments. They need "mov_text" subtitles and no
+        attachments. See Backlog B-02.
+        """
+
+        return os.path.splitext(
+            path or ""
+        )[1].lower() in (
+            ".mp4",
+            ".mov",
+            ".m4v"
+        )
+
     def calculate_kept_segments(self):
 
         cuts = self.normalize_cuts()
@@ -3078,9 +3097,31 @@ class FamilySafeCutter:
 
             # ------------------------------------------------
             # ATTACHMENTS
+            #
+            # MP4/MOV cannot store attachments (fonts).
+            # Mapping them makes the export fail (B-02).
             # ------------------------------------------------
 
-            if self.attachment_streams:
+            mp4_family_output = self.is_mp4_family_output(
+                self.output_file
+            )
+
+            keep_attachments = (
+                bool(self.attachment_streams)
+                and not mp4_family_output
+            )
+
+            if self.attachment_streams and not keep_attachments:
+
+                self.ui_queue.put(
+                    (
+                        "status",
+                        "EXPORTING // FONTS SKIPPED "
+                        "(MP4/MOV CANNOT STORE THEM)"
+                    )
+                )
+
+            if keep_attachments:
 
                 command.extend(
                     [
@@ -3124,6 +3165,8 @@ class FamilySafeCutter:
 
             # ------------------------------------------------
             # SUBTITLES
+            #
+            # MP4/MOV need "mov_text". "srt" fails there (B-02).
             # ------------------------------------------------
 
             if subtitle_temp_files:
@@ -3131,7 +3174,7 @@ class FamilySafeCutter:
                 command.extend(
                     [
                         "-c:s",
-                        "srt"
+                        "mov_text" if mp4_family_output else "srt"
                     ]
                 )
 
@@ -3139,7 +3182,7 @@ class FamilySafeCutter:
             # ATTACHMENTS
             # ------------------------------------------------
 
-            if self.attachment_streams:
+            if keep_attachments:
 
                 command.extend(
                     [
