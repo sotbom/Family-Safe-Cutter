@@ -20,7 +20,7 @@ The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-
 2. Change `APP_VERSION` in `FamilySafeCutter.py` to the new version (for example `"2.1"`). The window title and the header label use this value.
 3. Change `.github/RELEASE_NOTES.md`: write the new version and the changes since the last release.
 4. Commit. In GitHub Desktop, select **Publish branch** (or **Push origin**).
-5. Select **Create Pull Request**. On GitHub, wait for the check **FamilySafeCutter Build** to show a green tick.
+5. Select **Create Pull Request**. On GitHub, wait for the check **FamilySafeCutter Build** to show a green tick (unit tests only, about 15 seconds).
    If the check is red, open **Details** and read the failed step.
 6. Select **Merge pull request**.
 7. In GitHub Desktop, select the `main` branch. Select **Fetch origin**, then **Pull origin**.
@@ -33,7 +33,7 @@ The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-
 
 ### C. Check the release
 1. On GitHub, open **Actions**. Open the run of **FamilySafeCutter Windows Release** for the tag.
-2. Wait for the 3 jobs to finish: `Unit tests`, `Build Windows x64`, `Publish GitHub Release` (about 10 minutes).
+2. Wait for the 3 jobs to finish: `Unit tests`, `Build Windows x64`, `Publish GitHub Release` (about 5 minutes).
 3. Open **Releases**. Download `FamilySafeCutter-Windows-x64.zip`.
 4. Extract the zip. Start `FamilySafeCutter.exe`.
 5. Do [[PROC-005-Manual-Export-Test]] with the exe.
@@ -47,6 +47,10 @@ The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-
 > The release workflow makes the release itself. A second release made by hand can conflict with it.
 
 ## Test build without a release
-Each pull request and each push to `main` runs **FamilySafeCutter Build**. Open the run in **Actions**.
-The zip is in the **Artifacts** section at the bottom of the run page, for 14 days.
-You can also open **Actions** → **FamilySafeCutter Build** → **Run workflow**.
+A pull request or a push to `main` runs only the unit tests. It does not build the exe ([[ADR-009-Build-Exe-Only-For-Releases]]).
+To get a test exe without a release:
+1. On GitHub, open **Actions** → **FamilySafeCutter Build**.
+2. Select **Run workflow**. Select the branch (for example `main`). Select **Run workflow**.
+3. When the run is finished, open it. The zip is in the **Artifacts** section at the bottom of the run page, for 14 days.
+
+> [!tip] Do a manual run on `main` some days before a release. Then the release run uses the cached LFS files and does not download them again.

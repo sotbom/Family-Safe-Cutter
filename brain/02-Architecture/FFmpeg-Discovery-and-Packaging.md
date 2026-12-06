@@ -29,14 +29,15 @@ Two workflows. See [[ADR-008-Build-Workflow-For-Each-Change]].
 
 | Workflow | Trigger | Result |
 |---|---|---|
-| `.github/workflows/build.yml` | Push to `main`, pull request to `main`, manual run, or a call from `release.yml` | Tests, exe, zip as a workflow artifact (14 days). No release. |
+| `.github/workflows/build.yml` | Push to `main` or pull request to `main` (not for `brain/**` or `*.md` only) | Unit tests only. |
+| `.github/workflows/build.yml` | Manual run, or a call from `release.yml` for a tag `v*` | Tests, exe, zip as a workflow artifact (14 days). No release. |
 | `.github/workflows/release.yml` | Tag `v*`, or manual run | Runs `build.yml`, then makes the GitHub Release (tag only). |
 
 `build.yml`, job `test` (Windows, no LFS files):
 1. Checkout without LFS. Install Python 3.12.
 2. Syntax check. `python -m unittest -v`.
 
-`build.yml`, job `build` (Windows, after `test`):
+`build.yml`, job `build` (Windows, after `test`, only for a manual run or a tag `v*`, see [[ADR-009-Build-Exe-Only-For-Releases]]):
 1. Checkout without LFS. Restore `.git/lfs` from the Actions cache. `git lfs pull`.
 2. Check that `assets/ffmpeg.exe`, `assets/ffprobe.exe`, `assets/mpv.exe`, `icon.ico` exist, and that each exe is larger than 1 MB (not an LFS pointer).
 3. Install Python 3.12 and PyInstaller.

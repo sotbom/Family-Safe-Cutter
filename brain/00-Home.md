@@ -49,13 +49,14 @@ Start here. Follow the links.
 - [[ADR-006-Standard-Library-Unittest]]
 - [[ADR-007-Bundle-mpv-For-In-App-Playback]]
 - [[ADR-008-Build-Workflow-For-Each-Change]]
+- [[ADR-009-Build-Exe-Only-For-Releases]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Build-Workflow-And-Release-2-0]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Build-Only-For-Releases]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 

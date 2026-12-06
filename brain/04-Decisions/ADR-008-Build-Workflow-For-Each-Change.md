@@ -1,12 +1,14 @@
 ---
 type: decision
 id: ADR-008
-status: accepted
+status: changed
 updated: 2026-12-06
 tags: [adr, ci, packaging]
 ---
 
 # ADR-008 — Build workflow for each change, release workflow reuses it
+
+> [!note] Changed by [[ADR-009-Build-Exe-Only-For-Releases]]: the job `build` now runs only for a tag `v*` or a manual run.
 
 ## Context
 Before, only `release.yml` built the exe, and only for a tag `v*`.
