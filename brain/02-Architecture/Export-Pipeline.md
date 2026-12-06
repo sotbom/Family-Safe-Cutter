@@ -70,7 +70,11 @@ ffmpeg -hide_banner -y -progress pipe:1 -nostats
 - `read_stderr` keeps the last 12 lines of FFmpeg stderr.
 - If FFmpeg fails or the user cancels, the app deletes the output file.
 - Cancel: `cancel_export` sets `cancel_requested`. The loop calls `terminate_process`.
-  See [[Backlog]] item B-03.
+- `terminate_process` calls `kill()` (on Windows: `TerminateProcess`). Then it waits up to 5 s for the exit.
+  The wait is necessary: Windows does not let the app delete the output file while FFmpeg has it open.
+- Do not use `CTRL_BREAK_EVENT`. It does not reach FFmpeg, because the app does not start FFmpeg with `CREATE_NEW_PROCESS_GROUP`.
+  Before the fix (B-03), FFmpeg continued after "Export cancelled." when the app ran with a console.
+- Closing the window during an export (`close()` in `main()`) also calls `terminate_process`.
 
 ## 6. Quality
 | UI value | CRF |
