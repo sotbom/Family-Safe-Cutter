@@ -52,76 +52,58 @@
 
  For subtitle streams using the SubRip (`.srt`) format, the application extracts the subtitles, adjusts their timestamps according to the removed sections, and adds the retimed subtitles to the exported video.
 
- ## Requirements
+## Requirements
 
- ### Operating System
+### Operating System
 
- The current application is designed primarily for **Windows**.
+**Windows 10 or 11 (64-bit).** The application uses the bundled `ffmpeg.exe` and `ffprobe.exe`, so it runs on Windows only.
 
- ### Python
+### FFmpeg
 
- Python **3.10+** is recommended.
+You do **not** need to install FFmpeg.
 
- Python's standard library is sufficient to run the application. No third-party Python packages are required by the application itself.
+`ffmpeg.exe` and `ffprobe.exe` are bundled in the `assets/` folder of this repository (stored with Git LFS) and inside the release download. The application uses **only** these bundled copies. It does not use an FFmpeg installation on your system `PATH`.
 
- ### FFmpeg
+### Python (only to run from source)
 
- Both of the following executables are required:
+Python **3.12** is recommended (the release build uses 3.12).
 
-```
-ffmpeg.exe
-ffprobe.exe
-```
+The application uses only the Python standard library. No third-party Python packages are required.
 
- The application first checks whether FFmpeg/FFprobe are available through the system `PATH`.
+## Installation
 
- It also checks the following Windows locations:
+### Option A: Download the Windows release (recommended)
 
-```
-C:\ffmpeg\bin\ffmpeg.exe
-C:\Program Files\ffmpeg\bin\ffmpeg.exe
-C:\Program Files (x86)\ffmpeg\bin\ffmpeg.exe
-```
+1. Open the [Releases page](https://github.com/sotbom/Family-Safe-Cutter/releases).
+2. Download `FamilySafeCutter-Windows-x64.zip` from the latest release.
+3. Extract the zip to a folder.
+4. Run `FamilySafeCutter.exe`.
 
- Make sure both `ffmpeg.exe` and `ffprobe.exe` are available in one of these locations or are accessible through the system `PATH`.
+Keep the `_internal` folder beside `FamilySafeCutter.exe`. It contains the bundled FFmpeg.
 
- ## Installation
+### Option B: Run from source
 
- ### 1\. Install Python
+1. Install [Python 3.12](https://www.python.org/downloads/) and [Git LFS](https://git-lfs.com/).
 
- Install Python 3.10 or newer and make sure Python is available from the command line.
-
- Verify the installation:
-
-```
-python --version
-```
-
- ### 2\. Install FFmpeg
-
- Install FFmpeg and ensure that both `ffmpeg.exe` and `ffprobe.exe` are available.
-
- Verify the installation:
-
-```
-ffmpeg -version
-ffprobe -version
-```
-
- ### 3\. Clone the Repository
+2. Clone the repository and download the bundled FFmpeg files:
 
 ```
 git clone https://github.com/sotbom/Family-Safe-Cutter.git
 cd Family-Safe-Cutter
+git lfs pull
 ```
 
- ### 4\. Run the Application
+3. Make sure `assets\ffmpeg.exe` and `assets\ffprobe.exe` are real programs (about 100 MB or more each), not small text files. If they are small, Git LFS did not download them. Run `git lfs pull` again.
 
- Run the main Python application:
+4. Run the application:
 
 ```
-python FamilySafeCutterV4.py
+python FamilySafeCutter.py
 ```
+
+### Building the Windows release
+
+Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workflow `.github/workflows/release.yml` builds the exe with PyInstaller and attaches `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
 
  ## Usage
 
@@ -207,37 +189,32 @@ Output Video
 
  ## Project Structure
 
- The main application is contained in the Python source file:
-
-```
-FamilySafeCutterV4.py
-```
-
- A typical project structure may look like:
+The whole application is one Python source file: `FamilySafeCutter.py`.
 
 ```
 Family-Safe-Cutter/
 │
-├── FamilySafeCutterV4.py
+├── FamilySafeCutter.py      Application source (Tkinter GUI)
+├── assets/
+│   ├── ffmpeg.exe           Bundled FFmpeg (Git LFS)
+│   └── ffprobe.exe          Bundled FFprobe (Git LFS)
+├── icon.ico                 Application icon
+├── .github/workflows/
+│   └── release.yml          Builds the Windows release
+├── brain/                   Project notes (Obsidian vault)
+├── CLAUDE.md                Instructions for Claude Code
 ├── README.md
-├── LICENSE
-└── ...
+└── LICENSE
 ```
 
  ## Troubleshooting
 
  ### FFmpeg Not Found
 
- If the application cannot find FFmpeg or FFprobe, verify that:
+The application looks for FFmpeg **only** in its own `assets` folder. Installing FFmpeg on your system or adding it to `PATH` does not help.
 
-```
-ffmpeg -version
-ffprobe -version
-```
-
- work from Command Prompt.
-
- If they do not, add the FFmpeg `bin` directory to your Windows `PATH`, or place FFmpeg in one of the supported locations checked by the application.
+- **Release download:** make sure the `_internal` folder is beside `FamilySafeCutter.exe`. Extract the whole zip again if needed.
+- **From source:** make sure `assets\ffmpeg.exe` and `assets\ffprobe.exe` exist and are large files (not small Git LFS pointer files). Run `git lfs pull` to download them.
 
  ### Export Fails
 
@@ -245,7 +222,7 @@ ffprobe -version
 
  - Check that the input video is readable.
 - Make sure sufficient disk space is available.
-- Verify that FFmpeg is installed correctly.
+- Verify that the bundled FFmpeg files are present (see above).
 - Check that the output file is not already in use by another application.
 - Review the application's FFmpeg output/error information.
 
