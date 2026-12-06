@@ -1,0 +1,58 @@
+---
+type: index
+status: active
+updated: 2026-12-06
+tags: [home, moc]
+---
+
+# Family-Safe-Cutter — Project Brain
+
+This vault holds all the knowledge about Family-Safe-Cutter.
+Humans and Claude Code sessions use it.
+Start here. Follow the links.
+
+> [!info] How to open this vault
+> In Obsidian, select **Open folder as vault**. Select the `brain` folder in your local clone.
+> GitHub Desktop syncs the vault together with the code.
+
+## 1. Context — read first
+- [[Project-Overview]] — what the app is and why it exists.
+- [[Current-State]] — what works now, the version, and the last changes.
+- [[Rules-and-Constraints]] — the rules that you must not break.
+- [[Glossary]] — the approved terms.
+
+## 2. Architecture — how the code works
+- [[System-Overview]] — the data flow, with a diagram.
+- [[Code-Map]] — each method, its function, and its line.
+- [[Timeline-and-Cuts]]
+- [[Preview-System]]
+- [[Export-Pipeline]]
+- [[Subtitle-Retiming]]
+- [[Threading-and-UI-Queue]]
+- [[FFmpeg-Discovery-and-Packaging]]
+- [[UI-Theme]]
+
+## 3. Procedures — how to do tasks
+- [[PROC-001-Set-Up-Dev-Environment]]
+- [[PROC-002-Run-From-Source]]
+- [[PROC-003-Make-A-Release]]
+- [[PROC-004-Work-With-Claude-Code]]
+- [[PROC-005-Manual-Export-Test]]
+
+## 4. Decisions (ADR)
+- [[ADR-001-Keep-V3-Export-Pipeline]]
+- [[ADR-002-PyInstaller-Onedir]]
+- [[ADR-003-Bundle-FFmpeg-With-Git-LFS]]
+- [[ADR-004-Brain-In-Repo]]
+
+## 5. Planning
+- [[Backlog]] — ideas and possible defects.
+- [[Known-Limitations]]
+
+## 6. History and reference
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Brain-Setup]].
+- [[STE-100-Style-Guide]] — the writing rules for this vault.
+- [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
+
+## 7. Templates
+- [[Session-Log]], [[ADR]], [[Procedure]], [[Feature-Spec]]

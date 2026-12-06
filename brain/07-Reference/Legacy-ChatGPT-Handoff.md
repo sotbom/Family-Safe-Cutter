@@ -1,3 +1,15 @@
+---
+type: reference
+status: historical
+updated: 2026-12-06
+tags: [history, handoff]
+---
+
+> [!warning] HISTORICAL DOCUMENT
+> This file is the old ChatGPT handoff. Some parts are out of date.
+> Packaging is complete. FFmpeg discovery now uses only the bundled `assets/` folder.
+> For the current state, read [[Current-State]]. For the rules, read [[Rules-and-Constraints]].
+
 # FAMILY-SAFE CUTTER — PROJECT HANDOFF
 ## Development Status, Architecture, History & Next Steps
 

@@ -1,0 +1,45 @@
+---
+type: backlog
+status: active
+updated: 2026-12-06
+tags: [backlog]
+---
+
+# Backlog
+
+Status values: `idea`, `to-verify` (possible defect, found by code reading, not tested), `ready`, `done`.
+When an item is done, move it to the "Done" table and write the session log link.
+
+## 1. Possible defects (found by code reading on 2026-12-06)
+| ID | Item | Status | Area |
+|---|---|---|---|
+| B-01 | README is stale: it names `FamilySafeCutterV4.py` and tells users to put FFmpeg on PATH. The app uses only bundled `assets/`. | ready | docs |
+| B-02 | MP4/MOV output with SRT subtitles: the command uses `-c:s srt`. MP4 needs `mov_text`. The export can fail. | to-verify | [[Export-Pipeline]] |
+| B-03 | Cancel: `CTRL_BREAK_EVENT` needs `CREATE_NEW_PROCESS_GROUP`, which the code does not set. Cancel can fail silently and FFmpeg can continue. | to-verify | [[Export-Pipeline]] |
+| B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. | to-verify | [[Preview-System]] |
+| B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Tk calls from a worker are not safe. | to-verify | [[Threading-and-UI-Queue]] |
+| B-06 | Retimed subtitles lose the language and title tags (only global metadata is mapped). | to-verify | [[Subtitle-Retiming]] |
+| B-09 | `ffmpeg_override` exists, but no UI control sets it (dead code). | idea | [[FFmpeg-Discovery-and-Packaging]] |
+
+## 2. Features and improvements
+| ID | Item | Status |
+|---|---|---|
+| B-07 | Support more subtitle formats (ASS/SSA retime; keep fonts and styles). | idea |
+| B-08 | Unit tests (pytest) for `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, SRT time helpers. | idea |
+| B-10 | Add FFmpeg license / third-party notice to the release zip. | idea |
+| B-11 | "Open output folder" button after export. | idea |
+| B-12 | Recent files list. | idea |
+| B-13 | About dialog with version and GitHub link. | idea |
+| B-14 | Save and load a cut list (JSON project file) for a video. | idea |
+| B-15 | Play a short clip around a cut (preview with audio). | idea |
+| B-16 | Edit a cut in the list (change start or end). | idea |
+| B-17 | Hardware encoding option (NVENC / QSV) for faster export. | idea |
+| B-18 | Keep chapters, retimed to the new timeline. | idea |
+| B-19 | Split `FamilySafeCutter.py` into modules (only with tests first, see B-08). | idea |
+| B-20 | Installer (Inno Setup) or onefile build. | idea |
+
+## 3. Done
+| ID | Item | Session |
+|---|---|---|
+| — | Export ETA display | before 2026-12-06 |
+| — | Windows exe with bundled FFmpeg | before 2026-12-06 |
