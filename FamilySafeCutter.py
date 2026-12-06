@@ -2,7 +2,6 @@ import os
 import json
 import shutil
 import sys
-import signal
 import subprocess
 import threading
 import queue
@@ -3558,30 +3557,40 @@ class FamilySafeCutter:
 
     def terminate_process(self):
 
-        if not self.process:
+        """
+        Stop the running FFmpeg export and wait until it has exited.
+
+        kill() always works on Windows, with or without a console.
+        (The old CTRL_BREAK signal did not reach FFmpeg.) The wait
+        makes Windows release the output file, so export_video can
+        delete the cancelled file. See Backlog B-03.
+        """
+
+        process = self.process
+
+        if not process:
+            return
+
+        if process.poll() is not None:
             return
 
         try:
 
-            if os.name == "nt":
-
-                self.process.send_signal(
-                    signal.CTRL_BREAK_EVENT
-                )
-
-            else:
-
-                self.process.terminate()
+            process.kill()
 
         except Exception:
 
-            try:
+            pass
 
-                self.process.kill()
+        try:
 
-            except Exception:
+            process.wait(
+                timeout=5
+            )
 
-                pass
+        except Exception:
+
+            pass
 
     # ========================================================
     # QUEUE
