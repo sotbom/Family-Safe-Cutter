@@ -83,3 +83,13 @@ tags: [architecture, code-map]
 | `preview_job`, `preview_process`, `preview_image` | Preview state. |
 | `ui_queue` | Worker → GUI messages. |
 | `export_started_at`, `export_output_duration`, `export_temp_dir`, `last_ffmpeg_error` | Export progress and errors. |
+
+## 4. Unit tests (`tests/`)
+Run with `python -m unittest -v`. See [[ADR-006-Standard-Library-Unittest]].
+
+| File | Tests |
+|---|---|
+| `tests/helpers.py` | `make_app(cuts, duration)`: object without `__init__` (no window). |
+| `tests/test_srt_time.py` | `srt_time_to_seconds`, `seconds_to_srt_time`. |
+| `tests/test_cuts.py` | `normalize_cuts`, `calculate_kept_segments`, `calculate_output_duration`. |
+| `tests/test_retime_srt.py` | `retime_srt`. |

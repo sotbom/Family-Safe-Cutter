@@ -37,9 +37,10 @@ Subtitle input N has the map `N:0`. The source video is input `0`.
 
 ## 5. Change process
 1. Make one small change.
-2. Run the app and do the test in [[PROC-005-Manual-Export-Test]].
-3. Commit.
-4. Do the next change.
+2. Run the unit tests: `python -m unittest -v`. See [[PROC-002-Run-From-Source]].
+3. Run the app and do the test in [[PROC-005-Manual-Export-Test]].
+4. Commit.
+5. Do the next change.
 
 ## 6. User preferences
 - The user wants complete files or complete, clear diffs. Do not give loose snippets.

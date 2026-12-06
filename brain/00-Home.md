@@ -45,13 +45,14 @@ Start here. Follow the links.
 - [[ADR-003-Bundle-FFmpeg-With-Git-LFS]]
 - [[ADR-004-Brain-In-Repo]]
 - [[ADR-005-Branch-And-PR-Per-Task]]
+- [[ADR-006-Standard-Library-Unittest]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-README-Refresh]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Unit-Tests]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 

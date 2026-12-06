@@ -47,3 +47,7 @@ gantt
 
 The export, the subtitle retime and the progress percent all use these segments.
 See [[Export-Pipeline]] and [[Subtitle-Retiming]].
+
+## 5. Tests
+`tests/test_cuts.py` tests `normalize_cuts` and `calculate_kept_segments`. Run `python -m unittest -v`. See [[ADR-006-Standard-Library-Unittest]].
+Possible defect: a cut that starts after the video end gives a kept segment past the end. See [[Backlog]] item B-22.
