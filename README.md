@@ -101,6 +101,18 @@ git lfs pull
 python FamilySafeCutter.py
 ```
 
+### Running the tests
+
+The unit tests check the cut and subtitle timing logic. They use only the Python standard library (`unittest`), so you do not need to install anything. They do not open a window and do not need FFmpeg.
+
+From the repository folder, run:
+
+```
+python -m unittest -v
+```
+
+The last line must show `OK`. Some tests are marked "expected failure": they show known possible bugs that are listed in `brain/05-Backlog/Backlog.md`.
+
 ### Building the Windows release
 
 Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workflow `.github/workflows/release.yml` builds the exe with PyInstaller and attaches `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
@@ -198,6 +210,7 @@ Family-Safe-Cutter/
 ├── assets/
 │   ├── ffmpeg.exe           Bundled FFmpeg (Git LFS)
 │   └── ffprobe.exe          Bundled FFprobe (Git LFS)
+├── tests/                   Unit tests (python -m unittest)
 ├── icon.ico                 Application icon
 ├── .github/workflows/
 │   └── release.yml          Builds the Windows release
