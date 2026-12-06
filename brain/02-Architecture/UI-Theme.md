@@ -34,6 +34,6 @@ Font: Cascadia Mono. Styles are in `build_style`.
 5. `[ MEDIA STREAMS ]`
 6. `[ 05 // OUTPUT ]` (output path, quality)
 7. Export information line
-8. Status bar: progress, status, FFMPEG / FFPROBE status, CANCEL, EXPORT
+8. Status bar: progress, status, FFMPEG / FFPROBE status, EXPORT, OPEN FOLDER, CANCEL. OPEN FOLDER is disabled until an export is complete (B-11).
 
 Window: 1120 × 850, minimum 900 × 680. The main area scrolls with the mouse wheel.

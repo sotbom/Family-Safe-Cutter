@@ -30,15 +30,16 @@ Keep test media outside the repository.
 10. Remove one cut. Add it again.
 11. Click EXPORT.
 12. Make sure that the progress bar and the ETA change.
-13. Wait for "EXPORT COMPLETE".
-14. Open the output video in a media player (for example VLC or MPV).
-15. Make sure that the cut sections are not in the output.
-16. Make sure that the audio is in sync on each audio stream.
-17. Make sure that the subtitles are in sync after each cut.
-18. Make sure that the subtitle font is correct (attachment).
-19. Start a new export. Click CANCEL during the export.
-20. Make sure that the app stops the export and deletes the partial output file. Make sure that no `ffmpeg.exe` process stays in Task Manager (B-03).
-21. Close the app during an export. Make sure that no `ffmpeg.exe` process stays in Task Manager.
+13. Wait for "EXPORT COMPLETE". Make sure that OPEN FOLDER is disabled during the export and enabled after it.
+14. Click OPEN FOLDER. Make sure that Explorer opens the output folder and selects the new file (B-11).
+15. Open the output video in a media player (for example VLC or MPV).
+16. Make sure that the cut sections are not in the output.
+17. Make sure that the audio is in sync on each audio stream.
+18. Make sure that the subtitles are in sync after each cut.
+19. Make sure that the subtitle font is correct (attachment).
+20. Start a new export. Click CANCEL during the export.
+21. Make sure that the app stops the export and deletes the partial output file. Make sure that no `ffmpeg.exe` process stays in Task Manager (B-03). Make sure that OPEN FOLDER stays disabled.
+22. Close the app during an export. Make sure that no `ffmpeg.exe` process stays in Task Manager.
 
 ## Result
 Write the result in the session log. See [[Session-Log]].

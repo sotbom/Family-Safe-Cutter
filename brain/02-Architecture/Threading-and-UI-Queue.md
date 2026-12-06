@@ -28,7 +28,7 @@ All worker threads are daemon threads.
 | `preview` | PNG path | `show_preview`. |
 | `progress` | dict: percentage, elapsed, remaining | Progress bar, ETA text. |
 | `status` | text | Status bar text. |
-| `success` | output path | "EXPORT COMPLETE" dialog. |
+| `success` | output path | Set `last_output_file`, enable OPEN FOLDER, "EXPORT COMPLETE" dialog. |
 | `error` | text | Error dialog. |
 | `finished` | None | Enable EXPORT, disable CANCEL. |
 
