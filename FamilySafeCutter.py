@@ -20,6 +20,14 @@ SUPPORTED_VIDEO_TYPES = (
     "*.mkv *.mp4 *.mov *.m4v *.webm *.avi *.ts"
 )
 
+# PLAY AROUND CUT (B-15): seconds of video before and after
+# the cut in the clip.
+CUT_CLIP_PADDING = 3.0
+
+# Folder for the cut clips, in the Windows temp folder.
+# Not beside the video (see backlog B-04).
+CUT_CLIP_FOLDER = "FamilySafeCutter-clips"
+
 
 # ============================================================
 # COLORS
@@ -108,6 +116,13 @@ class FamilySafeCutter:
         # Path of the last file that was exported without error.
         # The OPEN FOLDER button uses it (B-11).
         self.last_output_file = ""
+
+        # ----------------------------------------------------
+        # CUT CLIP STATE (B-15)
+        # ----------------------------------------------------
+
+        self.clip_process = None
+        self.clip_worker = None
 
         self.build_ui()
         self.check_ffmpeg()
@@ -1053,6 +1068,23 @@ class FamilySafeCutter:
         ).pack(
             side="left",
             padx=8
+        )
+
+        # B-15: play the original video around the
+        # selected cut. Double-click on a cut does the same.
+        self.play_clip_button = ttk.Button(
+            cut_buttons,
+            text="\u25b6 PLAY AROUND CUT",
+            command=self.play_selected_cut
+        )
+
+        self.play_clip_button.pack(
+            side="left"
+        )
+
+        self.cut_list.bind(
+            "<Double-Button-1>",
+            lambda event: self.play_selected_cut()
         )
 
         # ====================================================
@@ -2286,6 +2318,341 @@ class FamilySafeCutter:
         self.status_var.set(
             "ALL CUTS CLEARED"
         )
+
+    # ========================================================
+    # CUT CLIP (B-15)
+    # ========================================================
+
+    def cut_clip_range(
+        self,
+        cut,
+        padding=CUT_CLIP_PADDING
+    ):
+
+        """
+        Return (clip_start, clip_end) in seconds:
+        `padding` seconds before the cut start to `padding`
+        seconds after the cut end. The clip stays inside
+        0 and the video duration. Other cuts are not removed:
+        the clip shows the original video.
+        """
+
+        start, end = cut
+
+        clip_start = max(
+            0.0,
+            float(start) - padding
+        )
+
+        clip_end = float(end) + padding
+
+        if self.duration > 0:
+
+            clip_end = min(
+                self.duration,
+                clip_end
+            )
+
+        return (
+            clip_start,
+            clip_end
+        )
+
+    def build_cut_clip_command(
+        self,
+        ffmpeg,
+        clip_start,
+        clip_end,
+        output_path
+    ):
+
+        """
+        FFmpeg command for a short MP4 clip of the original
+        video. All -i inputs first, then maps and codecs.
+        Fast settings: the clip is only for a check.
+        """
+
+        command = [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+
+            "-ss",
+            f"{clip_start:.3f}",
+
+            "-i",
+            self.input_file,
+
+            "-t",
+            f"{clip_end - clip_start:.3f}",
+
+            "-map",
+            "0:v:0"
+        ]
+
+        if self.audio_streams:
+
+            # The first audio stream (usually the default).
+            command += [
+                "-map",
+                f"0:{self.audio_streams[0]['index']}",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k"
+            ]
+
+        else:
+
+            command += [
+                "-an"
+            ]
+
+        command += [
+            "-sn",
+            "-dn",
+
+            "-vf",
+            "scale='min(1280,iw)':-2",
+
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-crf",
+            "23",
+            "-pix_fmt",
+            "yuv420p",
+
+            "-movflags",
+            "+faststart",
+
+            "-y",
+            output_path
+        ]
+
+        return command
+
+    @staticmethod
+    def get_clip_dir():
+
+        return os.path.join(
+            tempfile.gettempdir(),
+            CUT_CLIP_FOLDER
+        )
+
+    def cleanup_cut_clips(self):
+
+        """
+        Delete old clips. A clip that is open in a media
+        player is locked: skip it, the next cleanup
+        deletes it.
+        """
+
+        clip_dir = self.get_clip_dir()
+
+        if not os.path.isdir(clip_dir):
+            return
+
+        for name in os.listdir(clip_dir):
+
+            if not (
+                name.startswith("cut-clip-")
+                and name.endswith(".mp4")
+            ):
+                continue
+
+            try:
+
+                os.remove(
+                    os.path.join(
+                        clip_dir,
+                        name
+                    )
+                )
+
+            except OSError:
+
+                pass
+
+        try:
+
+            os.rmdir(clip_dir)
+
+        except OSError:
+
+            pass
+
+    def play_selected_cut(self):
+
+        if (
+            self.clip_worker
+            and self.clip_worker.is_alive()
+        ):
+            return
+
+        if (
+            self.worker
+            and self.worker.is_alive()
+        ):
+
+            messagebox.showinfo(
+                "EXPORT RUNNING",
+                "Wait until the export is finished."
+            )
+
+            return
+
+        ffmpeg = self.find_ffmpeg()
+
+        if not ffmpeg:
+
+            messagebox.showerror(
+                "FFMPEG",
+                "ffmpeg.exe is required."
+            )
+
+            return
+
+        if not self.input_file or not self.cuts:
+
+            messagebox.showerror(
+                "NO CUTS",
+                "Load a video and add a cut first."
+            )
+
+            return
+
+        selected = self.cut_list.curselection()
+
+        if not selected:
+
+            messagebox.showinfo(
+                "SELECT A CUT",
+                "Select a cut in the list first."
+            )
+
+            return
+
+        index = selected[0]
+
+        if index >= len(self.cuts):
+            return
+
+        clip_start, clip_end = self.cut_clip_range(
+            self.cuts[index]
+        )
+
+        if clip_end - clip_start <= 0.05:
+            return
+
+        self.cleanup_cut_clips()
+
+        clip_dir = self.get_clip_dir()
+
+        output_path = os.path.join(
+            clip_dir,
+            f"cut-clip-{int(time.time() * 1000)}.mp4"
+        )
+
+        command = self.build_cut_clip_command(
+            ffmpeg,
+            clip_start,
+            clip_end,
+            output_path
+        )
+
+        self.play_clip_button.configure(
+            state="disabled"
+        )
+
+        self.status_var.set(
+            f"RENDERING CLIP // CUT {index + 1:02d} // "
+            f"{self.format_time(clip_start)}"
+            " → "
+            f"{self.format_time(clip_end)}"
+        )
+
+        self.clip_worker = threading.Thread(
+            target=self.render_cut_clip,
+            args=(
+                command,
+                clip_dir,
+                output_path
+            ),
+            daemon=True
+        )
+
+        self.clip_worker.start()
+
+    def render_cut_clip(
+        self,
+        command,
+        clip_dir,
+        output_path
+    ):
+
+        """
+        Worker thread. Runs FFmpeg, then sends clip_ready or
+        clip_error. No Tk calls here.
+        """
+
+        try:
+
+            os.makedirs(
+                clip_dir,
+                exist_ok=True
+            )
+
+            self.clip_process = subprocess.Popen(
+                command,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                **self.subprocess_kwargs()
+            )
+
+            _, stderr = self.clip_process.communicate()
+
+            if (
+                self.clip_process.returncode == 0
+                and os.path.isfile(output_path)
+            ):
+
+                self.ui_queue.put(
+                    (
+                        "clip_ready",
+                        output_path
+                    )
+                )
+
+            else:
+
+                lines = (stderr or "").strip().splitlines()
+
+                self.ui_queue.put(
+                    (
+                        "clip_error",
+                        "\n".join(lines[-8:])
+                        or "FFmpeg could not make the clip."
+                    )
+                )
+
+        except Exception as exc:
+
+            self.ui_queue.put(
+                (
+                    "clip_error",
+                    str(exc)
+                )
+            )
+
+        finally:
+
+            self.clip_process = None
 
     # ========================================================
     # EXPORT CALCULATIONS
@@ -3847,6 +4214,47 @@ class FamilySafeCutter:
                     )
 
                 # --------------------------------------------
+                # CUT CLIP (B-15)
+                # --------------------------------------------
+
+                elif message_type == "clip_ready":
+
+                    self.play_clip_button.configure(
+                        state="normal"
+                    )
+
+                    self.status_var.set(
+                        "CLIP READY // OPENING MEDIA PLAYER"
+                    )
+
+                    try:
+
+                        os.startfile(value)
+
+                    except Exception as exc:
+
+                        messagebox.showerror(
+                            "PLAY CLIP",
+                            "Cannot open the media player:"
+                            f"\n\n{exc}\n\n{value}"
+                        )
+
+                elif message_type == "clip_error":
+
+                    self.play_clip_button.configure(
+                        state="normal"
+                    )
+
+                    self.status_var.set(
+                        "ERROR // CLIP FAILED"
+                    )
+
+                    messagebox.showerror(
+                        "PLAY CLIP",
+                        value
+                    )
+
+                # --------------------------------------------
                 # ERROR
                 # --------------------------------------------
 
@@ -3930,6 +4338,19 @@ def main():
             except Exception:
 
                 pass
+
+        if app.clip_process:
+
+            try:
+
+                app.clip_process.kill()
+                app.clip_process.wait(timeout=5)
+
+            except Exception:
+
+                pass
+
+        app.cleanup_cut_clips()
 
         root.destroy()
 
