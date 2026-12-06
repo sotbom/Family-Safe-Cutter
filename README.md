@@ -23,7 +23,10 @@
 - Fine timeline adjustment:
   - `←` / `→` — move by 0.1 seconds
   - `SHIFT + ←` / `SHIFT + →` — move by 1 second
-- Video preview and seeking
+- Built-in video player with sound and subtitles (bundled mpv):
+  - `SPACE` play / pause, `D` / `F` one frame back / forward
+  - `C` marks the cut start, `C` again marks the cut end and adds the cut
+  - A red overlay shows when the playback is inside a cut
 - Displays detected media stream information
 - Handles audio streams during export
 - Handles subtitle streams
@@ -46,7 +49,8 @@
  Instead, it uses:
 
  - **FFprobe** to inspect the input media and detect duration and available streams.
-- **FFmpeg** to generate previews and perform the final video export.
+- **FFmpeg** to perform the final video export.
+- **mpv** to play the video, with sound and subtitles, inside the application window.
 
  The application determines which portions of the video should be removed and builds an FFmpeg filter graph containing the remaining portions.
 
@@ -56,13 +60,17 @@
 
 ### Operating System
 
-**Windows 10 or 11 (64-bit).** The application uses the bundled `ffmpeg.exe` and `ffprobe.exe`, so it runs on Windows only.
+**Windows 10 or 11 (64-bit).** The application uses the bundled `ffmpeg.exe`, `ffprobe.exe` and `mpv.exe`, so it runs on Windows only.
 
 ### FFmpeg
 
 You do **not** need to install FFmpeg.
 
 `ffmpeg.exe` and `ffprobe.exe` are bundled in the `assets/` folder of this repository (stored with Git LFS) and inside the release download. The application uses **only** these bundled copies. It does not use an FFmpeg installation on your system `PATH`.
+
+### mpv (video player)
+
+The built-in player uses `assets/mpv.exe` (a Windows build of [mpv](https://mpv.io), from [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake), also stored with Git LFS). You do not need to install it. The app ignores your own mpv settings. If `mpv.exe` is missing, the app still works and shows single preview frames instead of the player.
 
 ### Python (only to run from source)
 
@@ -122,9 +130,9 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
  1. Launch FamilySafeCutter.
 2. Select the video file you want to process.
 3. Allow the application to analyze the media streams.
-4. Use the timeline to navigate through the video.
-5. Select the start and end points of sections you want to remove.
-6. Add the selected section to the cut list.
+4. Play the video in the player (`SPACE`), or use the timeline to navigate through the video.
+5. Press `C` where an unwanted section starts and `C` again where it ends. Or select the start and end points on the timeline and add the section to the cut list.
+6. Use `D` / `F` to move one frame at a time for an exact position. Cut sections show a red overlay in the player.
 7. Repeat the process for additional sections.
 8. Review the cut list.
 9. Select the desired encoding quality.
@@ -142,6 +150,20 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
 | `→` | Move timeline position forward by 0.1 seconds |
 | `SHIFT + ←` | Move timeline position backward by 1 second |
 | `SHIFT + →` | Move timeline position forward by 1 second |
+
+## Player Controls
+
+| Key | Action |
+| --- | --- |
+| `SPACE` | Play / pause |
+| `F` | One frame forward |
+| `D` | One frame back |
+| `C` | First press: cut start at the playhead. Second press: cut end, and the cut is added |
+| `ESC` | Cancel a cut start |
+| `S` | Next subtitle track (or subtitles off) |
+| Double-click a cut | Move the player to 3 seconds before that cut |
+
+The keys do not work while the cursor is in a text field (for example the output path).
 
 ## Subtitle Handling
 
@@ -213,7 +235,8 @@ Family-Safe-Cutter/
 ├── FamilySafeCutter.py      Application source (Tkinter GUI)
 ├── assets/
 │   ├── ffmpeg.exe           Bundled FFmpeg (Git LFS)
-│   └── ffprobe.exe          Bundled FFprobe (Git LFS)
+│   ├── ffprobe.exe          Bundled FFprobe (Git LFS)
+│   └── mpv.exe              Bundled mpv player (Git LFS)
 ├── tests/                   Unit tests (python -m unittest)
 ├── icon.ico                 Application icon
 ├── .github/workflows/

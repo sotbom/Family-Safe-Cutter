@@ -49,6 +49,11 @@ jobs:
             exit /b 1
           )
 
+          if not exist "assets\mpv.exe" (
+            echo ERROR: assets\mpv.exe was not found.
+            exit /b 1
+          )
+
           if not exist "icon.ico" (
             echo ERROR: icon.ico was not found.
             exit /b 1
@@ -58,6 +63,7 @@ jobs:
           echo FFmpeg assets found:
           dir assets\ffmpeg.exe
           dir assets\ffprobe.exe
+          dir assets\mpv.exe
 
       # ==================================================
       # PYTHON
@@ -129,6 +135,14 @@ jobs:
           )
 
           echo.
+          echo Checking bundled mpv player...
+
+          if not exist "dist\FamilySafeCutter\_internal\assets\mpv.exe" (
+            echo ERROR: Bundled mpv.exe was not found.
+            exit /b 1
+          )
+
+          echo.
           echo Checking bundled application icon...
 
           if not exist "dist\FamilySafeCutter\_internal\icon.ico" (
@@ -152,6 +166,10 @@ jobs:
           echo.
           echo FFprobe:
           dir "dist\FamilySafeCutter\_internal\assets\ffprobe.exe"
+
+          echo.
+          echo mpv:
+          dir "dist\FamilySafeCutter\_internal\assets\mpv.exe"
 
           echo.
           echo Application icon:

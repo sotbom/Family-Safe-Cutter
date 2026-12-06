@@ -29,10 +29,12 @@ Subtitle input N has the map `N:0`. The source video is input `0`.
 ## 3. Threads
 - Only the main thread changes Tkinter widgets.
 - A worker thread sends a message to `self.ui_queue`.
-- `poll_ui_queue` reads the queue every 100 ms. See [[Threading-and-UI-Queue]].
+- `poll_ui_queue` reads the queue every 30 ms. See [[Threading-and-UI-Queue]].
+- Only the player thread uses the mpv pipe. Other code calls `player_command`. See [[Player]].
 
 ## 4. Subprocesses
-- Each FFmpeg or FFprobe call uses `**self.subprocess_kwargs()`.
+- Each FFmpeg, FFprobe or mpv call uses `**self.subprocess_kwargs()`.
+- FFmpeg does all export work. mpv only plays the video in the app ([[ADR-007-Bundle-mpv-For-In-App-Playback]]).
 - This prevents console windows on Windows.
 
 ## 5. Change process
@@ -49,4 +51,4 @@ Subtitle input N has the map `N:0`. The source video is input `0`.
 
 ## 7. Repository hygiene
 - Do not commit videos, `build/`, `dist/`, or `.family_safe_*` folders.
-- FFmpeg binaries stay in Git LFS. See [[ADR-003-Bundle-FFmpeg-With-Git-LFS]].
+- FFmpeg and mpv binaries stay in Git LFS. See [[ADR-003-Bundle-FFmpeg-With-Git-LFS]] and [[ADR-007-Bundle-mpv-For-In-App-Playback]].

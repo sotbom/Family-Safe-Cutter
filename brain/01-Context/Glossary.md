@@ -18,7 +18,10 @@ Use each term with only this meaning. Do not use synonyms.
 | handle | The START or END marker on the timeline. | cursor, pin |
 | active handle | The handle that the arrow keys move. `self.active_handle`. | selected marker |
 | timeline | The canvas that shows the duration, the cuts and the handles. | scrubber |
-| preview | One PNG frame that FFmpeg makes at a time position. | thumbnail |
+| preview | One PNG frame that FFmpeg makes at a time position. Since B-27, only when mpv is missing. | thumbnail |
+| player | The mpv video area in `[ 02 // PLAYER ]`. It plays the source video with sound. See [[Player]]. | viewer, monitor |
+| playhead | The player position. The orange line on the timeline. `self.player_position`. | cursor, scrubber |
+| cut overlay | The transparent red box in the player when the playhead is inside a cut. | highlight, mask |
 | export | The full FFmpeg operation that writes the output video. | render, encode job |
 | retime | To change subtitle timestamps to match the output video. | resync, shift |
 | attachment | A file inside an MKV, for example a font. | embedded file |

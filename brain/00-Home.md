@@ -26,6 +26,7 @@ Start here. Follow the links.
 - [[Code-Map]] — each method, its function, and its line.
 - [[Timeline-and-Cuts]]
 - [[Preview-System]]
+- [[Player]]
 - [[Export-Pipeline]]
 - [[Subtitle-Retiming]]
 - [[Threading-and-UI-Queue]]
@@ -46,13 +47,14 @@ Start here. Follow the links.
 - [[ADR-004-Brain-In-Repo]]
 - [[ADR-005-Branch-And-PR-Per-Task]]
 - [[ADR-006-Standard-Library-Unittest]]
+- [[ADR-007-Bundle-mpv-For-In-App-Playback]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Cut-Clip-Preview]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-In-App-Player]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 
