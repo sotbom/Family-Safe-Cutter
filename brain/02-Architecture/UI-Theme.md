@@ -30,7 +30,7 @@ Font: Cascadia Mono. Styles are in `build_style`.
 1. `[ 01 // INPUT MEDIA ]`
 2. `[ 02 // FRAME PREVIEW ]`
 3. `[ 03 // CUT TIMELINE ]`
-4. `[ 04 // CUTS ]`
+4. `[ 04 // CUTS ]` (REMOVE SELECTED, CLEAR ALL, `▶ PLAY AROUND CUT`)
 5. `[ MEDIA STREAMS ]`
 6. `[ 05 // OUTPUT ]` (output path, quality)
 7. Export information line

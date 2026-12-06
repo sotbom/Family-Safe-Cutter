@@ -18,6 +18,7 @@ Tkinter is not thread-safe. Only the main thread changes widgets.
 | Preview wait | `generate_preview` | Waits for the preview FFmpeg process. |
 | Export | `start_export` | `export_video`. |
 | Stderr reader | `export_video` | `read_stderr`. |
+| Cut clip | `play_selected_cut` | `render_cut_clip` (FFmpeg clip for PLAY AROUND CUT, B-15). |
 
 All worker threads are daemon threads.
 
@@ -30,6 +31,8 @@ All worker threads are daemon threads.
 | `status` | text | Status bar text. |
 | `success` | output path | Set `last_output_file`, enable OPEN FOLDER, "EXPORT COMPLETE" dialog. |
 | `error` | text | Error dialog. |
+| `clip_ready` | clip path | Enable PLAY AROUND CUT, open the clip with `os.startfile`. |
+| `clip_error` | text | Enable PLAY AROUND CUT, error dialog. |
 | `finished` | None | Enable EXPORT, disable CANCEL. |
 
 ## 4. How to add a message
