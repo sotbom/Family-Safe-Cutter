@@ -28,6 +28,13 @@ JUMP_BEFORE_CUT = 3.0
 # playback position, in seconds.
 PLAYER_POLL_INTERVAL = 0.04
 
+# EXPORT button: one button for export and cancel.
+# Gray (disabled) without media, green when media is loaded,
+# red CANCEL while the export runs.
+EXPORT_BUTTON_TEXT = ">> EXPORT FAMILY-SAFE VIDEO"
+CANCEL_BUTTON_TEXT = "[X] CANCEL EXPORT"
+CANCELLING_BUTTON_TEXT = "STOPPING EXPORT..."
+
 # EXPORT: encoding quality presets -> libx264 CRF value.
 # Lower CRF = better picture and a bigger file.
 QUALITY_PRESETS = {
@@ -666,10 +673,35 @@ class FamilySafeCutter:
         style.map(
             "Export.TButton",
             background=[
+                ("disabled", "#1A201C"),
                 ("active", GREEN),
                 ("pressed", GREEN),
             ],
             foreground=[
+                ("disabled", TEXT_DIM),
+                ("active", BLACK),
+                ("pressed", BLACK),
+            ],
+        )
+
+        # The export button while the export runs (CANCEL).
+        style.configure(
+            "Cancel.TButton",
+            background=RED,
+            foreground=WHITE,
+            padding=(18, 9),
+            font=("Cascadia Mono", 10, "bold"),
+        )
+
+        style.map(
+            "Cancel.TButton",
+            background=[
+                ("disabled", RED_DARK),
+                ("active", "#FF7A88"),
+                ("pressed", "#FF7A88"),
+            ],
+            foreground=[
+                ("disabled", RED),
                 ("active", BLACK),
                 ("pressed", BLACK),
             ],
@@ -1651,18 +1683,6 @@ class FamilySafeCutter:
             padx=8
         )
 
-        self.cancel_button = ttk.Button(
-            status_row,
-            text="CANCEL",
-            command=self.cancel_export,
-            state="disabled"
-        )
-
-        self.cancel_button.pack(
-            side="right",
-            padx=(8, 0)
-        )
-
         # Enabled only after "EXPORT COMPLETE" (B-11).
         self.open_folder_button = ttk.Button(
             status_row,
@@ -1676,16 +1696,18 @@ class FamilySafeCutter:
             padx=(8, 0)
         )
 
+        # One button: EXPORT (gray / green) or CANCEL (red).
+        # See set_export_button.
         self.export_button = ttk.Button(
             status_row,
-            text=">> EXPORT FAMILY-SAFE VIDEO",
-            command=self.start_export,
-            style="Export.TButton"
+            command=self.export_button_clicked
         )
 
         self.export_button.pack(
             side="right"
         )
+
+        self.set_export_button("no_media")
 
     # ========================================================
     # MOUSE WHEEL
@@ -1788,6 +1810,11 @@ class FamilySafeCutter:
         self.export_info_var.set(
             "EXPORT IDLE"
         )
+
+        # Gray until probe_media reports "media_loaded".
+        if not self.export_is_running():
+
+            self.set_export_button("no_media")
 
         threading.Thread(
             target=self.probe_media,
@@ -6413,17 +6440,7 @@ class FamilySafeCutter:
             )
         )
 
-        self.export_button.configure(
-            state="disabled"
-        )
-
-        self.cancel_button.configure(
-            state="normal"
-        )
-
-        self.open_folder_button.configure(
-            state="disabled"
-        )
+        self.set_export_button("cancel")
 
         # The player unloads the video during the export, so
         # FFmpeg gets its memory (B-27).
@@ -7040,6 +7057,57 @@ class FamilySafeCutter:
             pass
 
     # ========================================================
+    # EXPORT BUTTON (EXPORT / CANCEL)
+    # ========================================================
+
+    @staticmethod
+    def export_button_look(mode):
+
+        """
+        Text, ttk style and state of the export button.
+
+        "no_media"   : gray EXPORT, disabled (no video loaded)
+        "ready"      : green EXPORT
+        "cancel"     : red CANCEL (the export runs)
+        "cancelling" : red "STOPPING", disabled
+        """
+
+        if mode == "cancel":
+            return CANCEL_BUTTON_TEXT, "Cancel.TButton", "normal"
+
+        if mode == "cancelling":
+            return CANCELLING_BUTTON_TEXT, "Cancel.TButton", "disabled"
+
+        if mode == "ready":
+            return EXPORT_BUTTON_TEXT, "Export.TButton", "normal"
+
+        return EXPORT_BUTTON_TEXT, "Export.TButton", "disabled"
+
+    def set_export_button(self, mode):
+
+        text, style, state = self.export_button_look(mode)
+
+        self.export_button_mode = mode
+
+        self.export_button.configure(
+            text=text,
+            style=style,
+            state=state
+        )
+
+    def export_button_clicked(self):
+
+        mode = getattr(self, "export_button_mode", "no_media")
+
+        if mode == "cancel":
+
+            self.cancel_export()
+
+        elif mode == "ready":
+
+            self.start_export()
+
+    # ========================================================
     # CANCEL
     # ========================================================
 
@@ -7056,9 +7124,12 @@ class FamilySafeCutter:
             "Cancel the current export?"
         )
 
-        if answer:
+        # The export can end while the question is open.
+        if answer and self.export_is_running():
 
             self.cancel_requested = True
+
+            self.set_export_button("cancelling")
 
             self.status_var.set(
                 "CANCELLING EXPORT..."
@@ -7156,6 +7227,10 @@ class FamilySafeCutter:
                     self.status_var.set(
                         "MEDIA LOADED // READY"
                     )
+
+                    if not self.export_is_running():
+
+                        self.set_export_button("ready")
 
                     self.update_size_estimate()
 
@@ -7350,12 +7425,9 @@ class FamilySafeCutter:
 
                 elif message_type == "finished":
 
-                    self.export_button.configure(
-                        state="normal"
-                    )
-
-                    self.cancel_button.configure(
-                        state="disabled"
+                    self.set_export_button(
+                        "ready" if self.duration > 0
+                        else "no_media"
                     )
 
                     self.reload_player_after_export()
