@@ -6,7 +6,7 @@ updated: 2026-12-07
 tags: [adr, player, keys]
 ---
 
-# ADR-010 — Cut keys: C mark, X / V cut to the ends, Esc = cancel or undo
+# ADR-010 — Cut keys: C mark, X / V cut to the mark or the ends, Esc = cancel or undo
 
 ## Context
 Before, C set the cut start and a second C set the cut end. The end had to be after the start. Esc cancelled the start. The user wanted keys that cut everything before or after the playhead. A first version used "hold X or V, then press C", and C alone added the START..END selection. In the GUI test the user found that C alone did the same as V + C: after a cut, the selection is "after the cut → video end". The user then asked for C twice. In the second test the user asked for a visible mark, and for X / V that stop at the mark, as in CapCut.
