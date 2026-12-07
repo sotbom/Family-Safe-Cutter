@@ -1,7 +1,7 @@
 ---
 type: session-log
 date: 2026-12-07
-status: in-progress
+status: done
 tool: Claude Code (local)
 branch: feature/output-name-and-dark-dropdown
 tags: [session]
@@ -24,7 +24,7 @@ Make the quality dropdown dark, and show the output folder and the output file n
 ## Tests
 - [x] `python -W error::SyntaxWarning -m unittest`: 136 tests, OK, 3 expected failures.
 - [x] Syntax check: OK.
-- [ ] The user checks the GUI: dark dropdown and its open list, FOLDER / CHOOSE FOLDER, FILE NAME with `-fs`, an export with a changed name. Result:
+- [x] The user checked the GUI: dark dropdown and its open list, FOLDER / CHOOSE FOLDER, FILE NAME with `-fs`. Result: "All works".
 
 ## Decisions
 - [[ADR-014-Separate-Output-Folder-And-Name]]
