@@ -195,7 +195,7 @@ class FamilySafeCutter:
         self.add_sub_worker = None
 
         # Path of the last file that was exported without error.
-        # The OPEN FOLDER button uses it (B-11).
+        # The OPEN IN FOLDER button of the "done" window uses it.
         self.last_output_file = ""
 
         # ----------------------------------------------------
@@ -411,6 +411,359 @@ class FamilySafeCutter:
                 "OPEN FOLDER",
                 f"Cannot open the folder:\n\n{exc}"
             )
+
+    # ========================================================
+    # DONE WINDOW (EXPORT COMPLETE / SUBTITLE ADDED)
+    # ========================================================
+
+    def start_export_report(self, path):
+
+        """
+        Collect the facts for the EXPORT COMPLETE window (UI
+        thread), then read the new file with ffprobe in a worker
+        thread. The worker sends "export_report".
+        """
+
+        quality = self.quality_var.get()
+
+        summary = {
+            "source_duration": self.duration,
+            "planned_duration": self.export_output_duration,
+            "cuts": len(self.normalize_cuts()),
+            "quality": quality,
+            "crf": QUALITY_PRESETS.get(
+                quality,
+                QUALITY_PRESETS[DEFAULT_QUALITY]
+            ),
+            "export_seconds": (
+                time.monotonic() - self.export_started_at
+                if self.export_started_at
+                else None
+            ),
+        }
+
+        threading.Thread(
+            target=self.export_report_worker,
+            args=(path, summary),
+            daemon=True
+        ).start()
+
+    def export_report_worker(self, path, summary):
+
+        """Worker thread: ffprobe the new file. No Tk calls."""
+
+        info = {}
+
+        ffprobe = self.find_ffprobe()
+
+        if ffprobe:
+
+            try:
+
+                result = subprocess.run(
+                    [
+                        ffprobe,
+                        "-v",
+                        "error",
+                        "-print_format",
+                        "json",
+                        "-show_format",
+                        "-show_streams",
+                        path
+                    ],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=30,
+                    **self.subprocess_kwargs()
+                )
+
+                if result.returncode == 0:
+                    info = json.loads(result.stdout)
+
+            except Exception:
+
+                info = {}
+
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            size = None
+
+        self.ui_queue.put(
+            (
+                "export_report",
+                {
+                    "path": path,
+                    "rows": self.build_export_report(
+                        path,
+                        info,
+                        size,
+                        summary
+                    )
+                }
+            )
+        )
+
+    @staticmethod
+    def format_clock(seconds):
+
+        """Length as "1:02:03" or "38:10" (whole seconds)."""
+
+        seconds = max(0, int(round(seconds or 0)))
+
+        hours = seconds // 3600
+        minutes = (seconds % 3600) // 60
+        secs = seconds % 60
+
+        if hours:
+            return f"{hours}:{minutes:02d}:{secs:02d}"
+
+        return f"{minutes}:{secs:02d}"
+
+    @staticmethod
+    def format_exact_size(size_bytes):
+
+        """File size as "312.4 MB" or "1.82 GB" (not an estimate)."""
+
+        if size_bytes is None:
+            return "unknown"
+
+        megabytes = size_bytes / (1024 * 1024)
+
+        if megabytes >= 1024:
+            return f"{megabytes / 1024:.2f} GB"
+
+        return f"{megabytes:.1f} MB"
+
+    @classmethod
+    def build_export_report(cls, path, info, size_bytes, summary):
+
+        """
+        Rows (label, text) for the EXPORT COMPLETE window.
+
+        info    : ffprobe JSON of the new file ({} if not read)
+        summary : facts from the export (source duration, cuts,
+                  quality, export time)
+        """
+
+        info = info or {}
+
+        streams = info.get("streams", [])
+
+        try:
+            new_duration = float(
+                info.get("format", {}).get("duration")
+            )
+        except (TypeError, ValueError):
+            new_duration = summary.get("planned_duration") or 0.0
+
+        source_duration = summary.get("source_duration") or 0.0
+
+        removed = max(0.0, source_duration - new_duration)
+
+        cuts = summary.get("cuts") or 0
+
+        rows = [
+            ("FILE", os.path.basename(path)),
+            ("FOLDER", os.path.dirname(os.path.abspath(path))),
+            ("SIZE", cls.format_exact_size(size_bytes)),
+            (
+                "LENGTH",
+                f"{cls.format_clock(source_duration)} -> "
+                f"{cls.format_clock(new_duration)}"
+            ),
+            (
+                "REMOVED",
+                f"{cls.format_clock(removed)} in {cuts} "
+                + ("cut" if cuts == 1 else "cuts")
+            ),
+        ]
+
+        def kind(codec_type):
+            return [
+                s for s in streams
+                if s.get("codec_type") == codec_type
+                and not s.get("disposition", {}).get("attached_pic")
+            ]
+
+        video = kind("video")
+
+        if video:
+
+            first = video[0]
+
+            text = (
+                f"{first.get('width', '?')}x"
+                f"{first.get('height', '?')}, "
+                f"{str(first.get('codec_name', '?')).upper()}"
+            )
+
+            fps = cls.video_stream_info(info).get("fps")
+
+            if fps:
+                text += f", {fps:.3f}".rstrip("0").rstrip(".") + " fps"
+
+            rows.append(("VIDEO", text))
+
+        def tracks(items):
+
+            if not items:
+                return "none"
+
+            languages = ", ".join(
+                cls.stream_tag(s, "language") or "und"
+                for s in items
+            )
+
+            codecs = ", ".join(sorted({
+                str(s.get("codec_name", "?")).upper()
+                for s in items
+            }))
+
+            word = "track" if len(items) == 1 else "tracks"
+
+            return f"{len(items)} {word} ({languages}) {codecs}"
+
+        if streams:
+
+            rows.append(("AUDIO", tracks(kind("audio"))))
+            rows.append(("SUBTITLES", tracks(kind("subtitle"))))
+
+        rows.append(
+            (
+                "QUALITY",
+                f"{summary.get('quality', '?')} "
+                f"(CRF {summary.get('crf', '?')})"
+            )
+        )
+
+        if summary.get("export_seconds") is not None:
+
+            rows.append(
+                (
+                    "EXPORT TIME",
+                    cls.format_duration_short(
+                        summary["export_seconds"]
+                    )
+                )
+            )
+
+        return rows
+
+    def show_done_window(self, title, heading, rows, path, parent=None):
+
+        """
+        Dark window after an export or ADD SUBTITLE: the facts of
+        the new file and OPEN IN FOLDER (Explorer with the file
+        selected) and CLOSE.
+        """
+
+        owner = parent or self.root
+
+        window = tk.Toplevel(owner)
+        window.title(title)
+        window.configure(background=BG)
+        window.transient(owner)
+        window.resizable(False, False)
+
+        body = tk.Frame(
+            window,
+            background=BG,
+            padx=22,
+            pady=18
+        )
+
+        body.pack(fill="both", expand=True)
+
+        tk.Label(
+            body,
+            text=f"[ {heading} ]",
+            background=BG,
+            foreground=GREEN,
+            font=("Cascadia Mono", 12, "bold")
+        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
+
+        for number, (label, text) in enumerate(rows, 1):
+
+            tk.Label(
+                body,
+                text=label,
+                background=BG,
+                foreground=(RED if label == "WARNING" else TEXT_DIM),
+                font=("Cascadia Mono", 9)
+            ).grid(row=number, column=0, sticky="nw", padx=(0, 16), pady=2)
+
+            tk.Label(
+                body,
+                text=text,
+                background=BG,
+                foreground=TEXT,
+                font=("Cascadia Mono", 9),
+                justify="left",
+                anchor="w",
+                wraplength=560
+            ).grid(row=number, column=1, sticky="w", pady=2)
+
+        buttons = tk.Frame(body, background=BG)
+
+        buttons.grid(
+            row=len(rows) + 1,
+            column=0,
+            columnspan=2,
+            sticky="e",
+            pady=(16, 0)
+        )
+
+        def open_in_folder(event=None):
+
+            self.last_output_file = path
+            window.destroy()
+            self.open_output_folder()
+
+        def close(event=None):
+
+            window.destroy()
+
+        ttk.Button(
+            buttons,
+            text="CLOSE",
+            command=close
+        ).pack(side="right", padx=(8, 0))
+
+        open_button = ttk.Button(
+            buttons,
+            text="OPEN IN FOLDER",
+            command=open_in_folder,
+            style="Export.TButton"
+        )
+
+        open_button.pack(side="right")
+
+        window.bind("<Escape>", close)
+        window.bind("<Return>", open_in_folder)
+
+        # Center the window over its owner.
+        window.update_idletasks()
+
+        x = owner.winfo_rootx() + max(
+            0, (owner.winfo_width() - window.winfo_width()) // 2
+        )
+
+        y = owner.winfo_rooty() + max(
+            0, (owner.winfo_height() - window.winfo_height()) // 3
+        )
+
+        window.geometry(f"+{x}+{y}")
+
+        open_button.focus_set()
+
+        try:
+            window.grab_set()
+        except tk.TclError:
+            pass
 
     # ========================================================
     # FFMPEG
@@ -1681,19 +2034,6 @@ class FamilySafeCutter:
         ).pack(
             side="left",
             padx=8
-        )
-
-        # Enabled only after "EXPORT COMPLETE" (B-11).
-        self.open_folder_button = ttk.Button(
-            status_row,
-            text="OPEN FOLDER",
-            command=self.open_output_folder,
-            state="disabled"
-        )
-
-        self.open_folder_button.pack(
-            side="right",
-            padx=(8, 0)
         )
 
         # One button: EXPORT (gray / green) or CANCEL (red).
@@ -6253,44 +6593,37 @@ class FamilySafeCutter:
         # add_sub_done
         self.last_output_file = value["output"]
 
-        self.open_folder_button.configure(
-            state="normal"
-        )
-
         if panel_open:
 
             self.add_sub_status_var.set(
                 "DONE // SUBTITLE TRACK ADDED"
             )
 
-        text = (
-            "New file with the added subtitle track:\n\n"
-            f"{value['output']}\n\n"
-            f"Subtitle lines after the cuts: {value['cues']}\n"
-            f"SRT text encoding: {value['encoding']}\n"
-            "Cut list from: "
-            + (
+        output = value["output"]
+
+        rows = [
+            ("FILE", os.path.basename(output)),
+            ("FOLDER", os.path.dirname(os.path.abspath(output))),
+            ("SUBTITLE LINES", str(value["cues"])),
+            ("SRT ENCODING", str(value["encoding"])),
+            (
+                "CUT LIST FROM",
                 "the video file"
                 if value["origin"] == "tag"
                 else "the .fscuts.json file"
-            )
-        )
+            ),
+        ]
 
         if value["warning"]:
+            rows.append(("WARNING", value["warning"]))
 
-            messagebox.showwarning(
-                "ADD SUBTITLE",
-                text + "\n\nWARNING: " + value["warning"],
-                parent=parent
-            )
-
-        else:
-
-            messagebox.showinfo(
-                "ADD SUBTITLE",
-                text,
-                parent=parent
-            )
+        self.show_done_window(
+            "ADD SUBTITLE",
+            "SUBTITLE TRACK ADDED",
+            rows,
+            output,
+            parent=parent
+        )
 
     # ========================================================
     # START EXPORT
@@ -7345,10 +7678,6 @@ class FamilySafeCutter:
 
                     self.last_output_file = value
 
-                    self.open_folder_button.configure(
-                        state="normal"
-                    )
-
                     # Sidecar cut list (B-41). A failure is
                     # not fatal: the file tag has the list too.
                     sidecar_error = self.write_cut_sidecar(
@@ -7363,10 +7692,18 @@ class FamilySafeCutter:
                             "NOT WRITTEN"
                         )
 
-                    messagebox.showinfo(
+                    # Read the new file in a worker thread, then
+                    # show the "EXPORT COMPLETE" window
+                    # ("export_report" message).
+                    self.start_export_report(value)
+
+                elif message_type == "export_report":
+
+                    self.show_done_window(
                         "EXPORT COMPLETE",
-                        "Family-safe video created:\n\n"
-                        f"{value}"
+                        "FAMILY-SAFE VIDEO EXPORTED",
+                        value["rows"],
+                        value["path"]
                     )
 
                 # --------------------------------------------
