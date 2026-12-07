@@ -1,6 +1,6 @@
 ## Family-Safe-Cutter 3.0
 
-> Draft. Development versions since 2.0 add their changes here. The text is used for the 3.0 release.
+All changes since version 2.0.
 
 ### New in 2.3
 - **Subtitle tracks keep their language and name** in the exported video (for example English, English SDH, Arabic).

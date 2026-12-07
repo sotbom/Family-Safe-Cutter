@@ -10,10 +10,10 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `2.3` (`APP_VERSION` in `FamilySafeCutter.py`) on branch `feature/subtitle-names-and-add-srt`, local tag `v2.3` (not pushed). Earlier development versions: `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
+- Version: `3.0` (`APP_VERSION` in `FamilySafeCutter.py`) on branch `release/3.0`. The release starts when the user pushes the tag `v3.0` ([[PROC-003-Make-A-Release]]). Development versions before it: `v2.3` (pull request #15), `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
 - Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `feature/subtitle-names-and-add-srt` (B-06, B-41, version 2.3). Not published yet. `feature/output-name-and-dark-dropdown` (version 2.2) is merged (pull request #14).
+- Open branch: `release/3.0` (version 3.0, release notes final). Not published yet. `feature/subtitle-names-and-add-srt` (version 2.3) is merged (pull request #15).
 - Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `vN.0` or a manual **Run workflow**. A tag `vN.0` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
 - Release plan: each development step gets the next version (2.1, 2.2 …) and a local tag only. The last development version becomes 3.0, the next GitHub Release ([[ADR-013-Local-Tags-For-Development-Versions]]).
 
@@ -78,6 +78,6 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- Publish `feature/subtitle-names-and-add-srt` and merge the pull request with GitHub Desktop.
-- Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
+- Publish `release/3.0`, merge the pull request, then make and push the tag `v3.0` on `main` with GitHub Desktop ([[PROC-003-Make-A-Release]] B).
+- Check the release run (first test of the tag filter `v[0-9]+.0`). Download the v3.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER, ADD SUBTITLE).
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
