@@ -8,6 +8,8 @@
 - **+ ADD SUBTITLE**: add a corrected `.srt` (made for the original, uncut video) to a video that the app cut.
   The app moves the subtitle times to match the cuts. Video and audio are copied, not encoded again.
   The export stores its cut list for this (inside the video and in `<video>.fscuts.json`).
+- Fixed: the export failed ("Invalid data found when processing input") when a subtitle track had no text
+  after the cuts. Now that track is left out.
 
 ### New in 2.2
 - **Output folder and file name are separate**: choose the folder with CHOOSE FOLDER, and type the file name.

@@ -7,7 +7,7 @@ tags: [architecture, code-map]
 
 # Code Map — `FamilySafeCutter.py`
 
-> [!note] Line numbers are correct on 2026-12-07, version 2.3 (7,390 lines). Update them when the code changes.
+> [!note] Line numbers are correct on 2026-12-07, version 2.3 (7,428 lines). Update them when the code changes.
 > To find a method fast, search for `def name`.
 
 ## 1. Module level
@@ -22,7 +22,7 @@ tags: [architecture, code-map]
 | 70–81 | `SUBTITLE_LANGUAGES`, `ADD_SUBTITLE_LENGTH_TOLERANCE` | ADD SUBTITLE: language codes in the list; length difference (1 s) that gives a warning. |
 | 88–109 | Color constants (with `PLAYHEAD`, `CUT_MARK`) | Theme colors. See [[UI-Theme]]. |
 | 112 | `class FamilySafeCutter` | All application logic. |
-| 7339 | `main()` | Makes the window, sets the close handler (also stops mpv with `stop_player`), starts `mainloop`. |
+| 7377 | `main()` | Makes the window, sets the close handler (also stops mpv with `stop_player`), starts `mainloop`. |
 
 ## 2. Methods
 | Line | Method | Section | Function |
@@ -94,25 +94,25 @@ tags: [architecture, code-map]
 | 4328 | `calculate_kept_segments` | EXPORT CALC | Inverse of the cuts. |
 | 4363 | `calculate_output_duration` | EXPORT CALC | Sum of kept segments. |
 | 4374 | `build_filter_complex` | FILTER | **Protected.** trim/atrim + concat graph. |
-| 4486 | `prepare_subtitles` | SUBTITLES | **Protected.** Extract + retime each SubRip stream. |
-| 4588 | `extract_subtitle` | SUBTITLES | **Protected.** ffmpeg `-map 0:N -c:s srt`. |
-| 4651 | `retime_srt` | SUBTITLES | **Protected.** Moves SRT blocks to the output timeline. |
-| 4815 | `srt_time_to_seconds` | SRT TIME | Parse `HH:MM:SS,mmm`. |
-| 4835 | `seconds_to_srt_time` | SRT TIME | Format `HH:MM:SS,mmm`. |
-| 4895–4977 | `stream_tag`, `subtitle_track_args`, `subtitle_metadata_args` | TRACK METADATA | Output options `-metadata:s:s:N language= title=` (+ `handler_name` for MP4/MOV) and `-disposition:s:N` from each source subtitle stream (pure, B-06, [[ADR-015-Keep-Subtitle-Track-Names]]). |
-| 5017–5149 | `build_cut_record`, `cut_record_to_json`, `parse_cut_record`, `sidecar_path`, `cut_record_args`, `find_cut_record`, `cut_timeline` | CUT RECORD | Cut list as JSON, tag options (+ `-movflags +use_metadata_tags` for MP4/MOV), find it (tag, then sidecar), window-less object with `cuts` and `duration` (pure, B-41). |
-| 5164 | `write_cut_sidecar` | CUT RECORD | Writes `<output>.fscuts.json`. Returns an error text or `""`. |
-| 5201–5293 | `decode_srt_bytes`, `count_srt_cues`, `normalize_language_code`, `default_add_subtitle_output`, `add_subtitle_length_warning`, `build_add_subtitle_command` | ADD SUBTITLE | Pure helpers: SRT encoding, language code, `<video>-sub.<ext>`, length check, FFmpeg `-c copy` command ([[ADR-017-Add-Subtitle-To-Cut-Video]]). |
-| 5386–5751 | `open_add_subtitle_panel`, `choose_add_subtitle_video`, `choose_add_subtitle_srt`, `choose_add_subtitle_output`, `start_add_subtitle` | ADD SUBTITLE | The panel (Toplevel) and its checks. Starts the worker. |
-| 5868–5924 | `probe_file`, `run_ffmpeg_quiet`, `add_subtitle_worker` | ADD SUBTITLE | Worker thread: read the cut list, clean and retime the SRT, remux. Sends `add_sub_status` / `add_sub_done` / `add_sub_error`. |
-| 6148 | `on_add_subtitle_message` | ADD SUBTITLE | UI thread: shows the worker messages. |
-| 6234 | `start_export` | EXPORT | Checks (input, cuts, output, overwrite), makes the cut record (`export_cut_json`), starts worker. |
-| 6405 | `export_video` | EXPORT | **Protected.** Builds and runs the FFmpeg command, reads progress. Since 2.3 it adds the track metadata and the cut-list tag (approved change). |
-| 6938 | `estimate_remaining` | ESTIMATE | ETA from percent and elapsed time. |
-| 6970 | `read_stderr` | STDERR | Keeps the last 12 FFmpeg error lines. |
-| 7008 | `cancel_export` | CANCEL | Asks, then sets `cancel_requested`. |
-| 7033 | `terminate_process` | CANCEL | `kill()`, then wait up to 5 s for the exit (B-03). |
-| 7074 | `poll_ui_queue` | QUEUE | Main-thread handler for queue messages. On `success` it also writes the sidecar `.fscuts.json` (B-41). |
+| 4486 | `prepare_subtitles` | SUBTITLES | **Protected.** Extract + retime each SubRip stream. Skips a track with no text after the cuts (`srt_file_has_cues`, B-44, [[ADR-018-Skip-Empty-Subtitle-Tracks]]). |
+| 4606 | `extract_subtitle` | SUBTITLES | **Protected.** ffmpeg `-map 0:N -c:s srt`. |
+| 4669 | `retime_srt` | SUBTITLES | **Protected.** Moves SRT blocks to the output timeline. |
+| 4833 | `srt_time_to_seconds` | SRT TIME | Parse `HH:MM:SS,mmm`. |
+| 4853 | `seconds_to_srt_time` | SRT TIME | Format `HH:MM:SS,mmm`. |
+| 4913–4995 | `stream_tag`, `subtitle_track_args`, `subtitle_metadata_args` | TRACK METADATA | Output options `-metadata:s:s:N language= title=` (+ `handler_name` for MP4/MOV) and `-disposition:s:N` from each source subtitle stream (pure, B-06, [[ADR-015-Keep-Subtitle-Track-Names]]). |
+| 5035–5167 | `build_cut_record`, `cut_record_to_json`, `parse_cut_record`, `sidecar_path`, `cut_record_args`, `find_cut_record`, `cut_timeline` | CUT RECORD | Cut list as JSON, tag options (+ `-movflags +use_metadata_tags` for MP4/MOV), find it (tag, then sidecar), window-less object with `cuts` and `duration` (pure, B-41). |
+| 5182 | `write_cut_sidecar` | CUT RECORD | Writes `<output>.fscuts.json`. Returns an error text or `""`. |
+| 5219–5331 | `decode_srt_bytes`, `count_srt_cues`, `normalize_language_code`, `default_add_subtitle_output`, `add_subtitle_length_warning`, `build_add_subtitle_command` | ADD SUBTITLE | Pure helpers: SRT encoding, language code, `<video>-sub.<ext>`, length check, FFmpeg `-c copy` command ([[ADR-017-Add-Subtitle-To-Cut-Video]]). |
+| 5424–5789 | `open_add_subtitle_panel`, `choose_add_subtitle_video`, `choose_add_subtitle_srt`, `choose_add_subtitle_output`, `start_add_subtitle` | ADD SUBTITLE | The panel (Toplevel) and its checks. Starts the worker. |
+| 5906–5962 | `probe_file`, `run_ffmpeg_quiet`, `add_subtitle_worker` | ADD SUBTITLE | Worker thread: read the cut list, clean and retime the SRT, remux. Sends `add_sub_status` / `add_sub_done` / `add_sub_error`. |
+| 6186 | `on_add_subtitle_message` | ADD SUBTITLE | UI thread: shows the worker messages. |
+| 6272 | `start_export` | EXPORT | Checks (input, cuts, output, overwrite), makes the cut record (`export_cut_json`), starts worker. |
+| 6443 | `export_video` | EXPORT | **Protected.** Builds and runs the FFmpeg command, reads progress. Since 2.3 it adds the track metadata and the cut-list tag (approved change). |
+| 6976 | `estimate_remaining` | ESTIMATE | ETA from percent and elapsed time. |
+| 7008 | `read_stderr` | STDERR | Keeps the last 12 FFmpeg error lines. |
+| 7046 | `cancel_export` | CANCEL | Asks, then sets `cancel_requested`. |
+| 7071 | `terminate_process` | CANCEL | `kill()`, then wait up to 5 s for the exit (B-03). |
+| 7112 | `poll_ui_queue` | QUEUE | Main-thread handler for queue messages. On `success` it also writes the sidecar `.fscuts.json` (B-41). |
 
 ## 3. Important state (`__init__`)
 | Attribute | Meaning |

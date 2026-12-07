@@ -42,10 +42,10 @@ tags: [state]
 - Unit tests in `tests/` check the output folder and name (`tests/test_output_path.py`), the quality presets and the expected size (`tests/test_estimate.py`), `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
 - Run them with `python -m unittest -v`. See [[PROC-002-Run-From-Source]] and [[ADR-006-Standard-Library-Unittest]].
 - Since 2.3 also: subtitle track metadata (`tests/test_subtitle_metadata.py`), the cut record (`tests/test_cut_record.py`) and the ADD SUBTITLE helpers (`tests/test_add_subtitle.py`).
-- Result on 2026-12-07 (branch `feature/subtitle-names-and-add-srt`): 179 tests, 176 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
+- Result on 2026-12-07 (branch `feature/subtitle-names-and-add-srt`): 183 tests, 180 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
-- Version 2.3: subtitle names in the export and ADD SUBTITLE were tested by Claude without the window (real `export_video` and `add_subtitle_worker` on a 60 s part of Arcane S01E01, MKV and MP4). Not yet tested by the user in the app and in PotPlayer.
+- Version 2.3: subtitle names in the export and ADD SUBTITLE were tested by Claude without the window (real `export_video` and `add_subtitle_worker` on a 60 s part of Arcane S01E01, MKV and MP4). First user test found B-44 (fixed). Not yet tested again by the user in the app and in PotPlayer.
 - Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
 - The new `release.yml` tag filter `v[0-9]+.0` is not tested on GitHub yet (next test: the 3.0 release).
 - CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
@@ -57,7 +57,7 @@ tags: [state]
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
-| 2026-12-07 | Version 2.3: exported subtitle tracks keep language, name and default mark (B-06). The export stores its cut list (tag + `.fscuts.json`). New `+ ADD SUBTITLE` puts a corrected `.srt` into a cut video, retimed, no re-encode (B-41). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
+| 2026-12-07 | Version 2.3: exported subtitle tracks keep language, name and default mark (B-06). The export stores its cut list (tag + `.fscuts.json`). New `+ ADD SUBTITLE` puts a corrected `.srt` into a cut video, retimed, no re-encode (B-41). Fixed B-44: a subtitle track with no text after the cuts stopped the export; now it is skipped. | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | 2026-12-07 | Version 2.2: dark quality dropdown; OUTPUT has separate FOLDER and FILE NAME fields, default `<name>-fs.mkv`; a typed output name is now used (before it was ignored). | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
 | 2026-12-07 | Version 2.1 (local tag). Development versions get local tags only; `release.yml` starts only for `vN.0`. B-36 (test warnings) and B-37 (size estimate measured and tuned) done. | [[2026-12-07-UI-UX-Refresh]] |
 | 2026-12-07 | UI/UX refresh: new logo and icon, input field in the header, cut keys C (yellow mark, then cut) / X and V (cut to the mark, else to the start or end) / Esc = cancel or undo, quality presets High / Balanced / Low with expected size. | [[2026-12-07-UI-UX-Refresh]] |

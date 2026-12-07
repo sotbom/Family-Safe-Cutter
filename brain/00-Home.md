@@ -59,6 +59,7 @@ Start here. Follow the links.
 - [[ADR-015-Keep-Subtitle-Track-Names]]
 - [[ADR-016-Store-Cut-List-In-Export]]
 - [[ADR-017-Add-Subtitle-To-Cut-Video]]
+- [[ADR-018-Skip-Empty-Subtitle-Tracks]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.

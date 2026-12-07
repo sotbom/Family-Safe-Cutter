@@ -42,6 +42,7 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-44 | Found by the user in the 2.3 test (also in 2.2): an export failed with "Invalid data found when processing input", because a subtitle track had no text after the cuts (empty `.srt`). Fixed: `prepare_subtitles` skips such a track ([[ADR-018-Skip-Empty-Subtitle-Tracks]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | B-06 | Confirmed (all 33 tracks of Arcane S01E01 were `und` after the export) and fixed: each subtitle track keeps its language, name and default mark ([[ADR-015-Keep-Subtitle-Track-Names]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | B-41 | The export stores its cut list (tag `FAMILY_SAFE_CUTS` and `<output>.fscuts.json`). New `+ ADD SUBTITLE`: puts a corrected `.srt` for the original video into the cut video, retimed, no re-encode ([[ADR-016-Store-Cut-List-In-Export]], [[ADR-017-Add-Subtitle-To-Cut-Video]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | B-39 | Dark quality dropdown: dark field and open list, white text, no white or blue highlight. | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |

@@ -18,7 +18,8 @@ tags: [architecture, subtitles, protected]
 For each SubRip stream:
 1. `extract_subtitle` runs `ffmpeg -i <source> -map 0:<index> -c:s srt subtitle_NNN_original.srt`.
 2. `retime_srt` writes `subtitle_NNN_retimed.srt`.
-3. The retimed file becomes an extra FFmpeg input. See [[Export-Pipeline]].
+3. If the retimed file has no timing line (no text in the kept parts), the app skips the track and sends a status note. FFmpeg cannot read an empty `.srt` (B-44, [[ADR-018-Skip-Empty-Subtitle-Tracks]]).
+4. The retimed file becomes an extra FFmpeg input. See [[Export-Pipeline]].
 
 ## 3. Retime algorithm (`retime_srt`)
 1. Read the file as UTF-8 (BOM allowed). Split blocks on blank lines.
