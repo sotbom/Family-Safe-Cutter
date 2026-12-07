@@ -10,10 +10,11 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `3.0` (`APP_VERSION` in `FamilySafeCutter.py`) on branch `release/3.0`. The release starts when the user pushes the tag `v3.0` ([[PROC-003-Make-A-Release]]). Development versions before it: `v2.3` (pull request #15), `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
-- Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
+- Version: `3.0` (`APP_VERSION` in `FamilySafeCutter.py`) on `main`. Development versions before it: `v2.3` (pull request #15), `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
+- Last release: `v3.0` (2026-12-07), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v3.0 . The user merged `release/3.0` (pull request #16) and pushed the tag `v3.0` from `main`. The release run passed. This was the first run of the tag filter `v[0-9]+.0`.
+- Release before it: `v2.0` (2026-12-06). Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `release/3.0` (version 3.0, release notes final). Not published yet. `feature/subtitle-names-and-add-srt` (version 2.3) is merged (pull request #15).
+- Open branches: none. `release/3.0` is merged (pull request #16).
 - Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `vN.0` or a manual **Run workflow**. A tag `vN.0` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
 - Release plan: each development step gets the next version (2.1, 2.2 …) and a local tag only. The last development version becomes 3.0, the next GitHub Release ([[ADR-013-Local-Tags-For-Development-Versions]]).
 
@@ -38,6 +39,7 @@ tags: [state]
 - [x] `feature/ui-ux-refresh` (version 2.1, 2026-12-07, from source): new icon, input field and BROWSE in the header, cut keys C (yellow mark) / X / V / Esc, quality presets with EXPECTED SIZE. Checked by the user ("All works"). Merged in pull request #13.
 - [x] `feature/output-name-and-dark-dropdown` (version 2.2, 2026-12-07, from source): dark quality dropdown, FOLDER / CHOOSE FOLDER and FILE NAME fields with the `-fs` default. Checked by the user ("All works").
 
+- [x] Release `v3.0` (2026-12-07): the tag filter `v[0-9]+.0` started `release.yml`, and the release was made. The user downloaded the v3.0 exe and tested it (player, CANCEL, OPEN FOLDER, ADD SUBTITLE): "all works".
 - [x] `feature/subtitle-names-and-add-srt` (version 2.3, 2026-12-07, from source): subtitle tracks keep language and name, cut list stored, + ADD SUBTITLE, B-44 fix. Checked by the user in the app ("All works").
 
 ## 3. Automatic tests
@@ -49,16 +51,14 @@ tags: [state]
 ## 4. Not yet verified
 - Version 2.3: ADD SUBTITLE with an MP4 cut video and with a `.srt` in Windows-1252 was tested by Claude only (without the window), not by the user.
 - Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
-- The new `release.yml` tag filter `v[0-9]+.0` is not tested on GitHub yet (next test: the 3.0 release).
-- CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
 - OPEN FOLDER (B-11): the Explorer window was not opened in an automatic test. The user does this test.
 - Player (B-27): mpv closes during an export and starts again after it. Tested with a cancelled export, not with a full successful export (the PC had too little free memory).
-- Player (B-27): tested with generated videos, not with a real film. Not tested at 100 % or 150 % display scaling (only 125 %). Not tested in the packaged exe.
-- Version 2.0 exe: built and released. Not tested yet. Test it with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER in the exe).
+- Player (B-27): tested with generated videos, not with a real film. Not tested at 100 % or 150 % display scaling (only 125 %). The user tested it in the v3.0 exe.
 
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
+| 2026-12-07 | Release `v3.0` published. First run of the tag filter `v[0-9]+.0`. The user tested the v3.0 exe: all works. | [[PROC-003-Make-A-Release]] |
 | 2026-12-07 | Version 2.3: exported subtitle tracks keep language, name and default mark (B-06). The export stores its cut list (tag + `.fscuts.json`). New `+ ADD SUBTITLE` puts a corrected `.srt` into a cut video, retimed, no re-encode (B-41). Fixed B-44: a subtitle track with no text after the cuts stopped the export; now it is skipped. | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | 2026-12-07 | Version 2.2: dark quality dropdown; OUTPUT has separate FOLDER and FILE NAME fields, default `<name>-fs.mkv`; a typed output name is now used (before it was ignored). | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
 | 2026-12-07 | Version 2.1 (local tag). Development versions get local tags only; `release.yml` starts only for `vN.0`. B-36 (test warnings) and B-37 (size estimate measured and tuned) done. | [[2026-12-07-UI-UX-Refresh]] |
@@ -78,6 +78,5 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- Publish `release/3.0`, merge the pull request, then make and push the tag `v3.0` on `main` with GitHub Desktop ([[PROC-003-Make-A-Release]] B).
-- Check the release run (first test of the tag filter `v[0-9]+.0`). Download the v3.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER, ADD SUBTITLE).
+- B-20: Windows setup file (Inno Setup) with uninstaller. Next release: `v4.0`.
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
