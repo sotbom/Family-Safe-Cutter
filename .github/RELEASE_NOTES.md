@@ -7,6 +7,7 @@
   The default name is `<source name>-fs.mkv`. Type `.mp4` or `.mov` at the end for MP4 or MOV.
   A name typed by hand is now always used (before, only SAVE AS changed the output file).
 - The **quality dropdown** is dark with white text, also when it is open.
+- The export time (elapsed / remaining) is now at the right of the quality row, not on a separate line.
 
 ### New in 2.1
 - **New logo and app icon**: a green timeline bar with a red cut.

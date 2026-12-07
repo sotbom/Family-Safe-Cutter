@@ -1500,24 +1500,16 @@ class FamilySafeCutter:
 
         # ====================================================
         # EXPORT INFORMATION
+        # In the quality row, at the right: no extra line.
         # ====================================================
 
-        export_info_frame = ttk.Frame(
-            output_frame
-        )
-
-        export_info_frame.pack(
-            fill="x",
-            pady=(10, 0)
-        )
-
         ttk.Label(
-            export_info_frame,
+            settings,
             textvariable=self.export_info_var,
             foreground=TEXT_DIM,
             font=("Cascadia Mono", 9)
         ).pack(
-            anchor="w"
+            side="right"
         )
 
         # ====================================================

@@ -29,14 +29,13 @@ Style: minimal "hacker terminal". Dark green background, bright green accents, m
 Font: Cascadia Mono. Styles are in `build_style`.
 
 ## 2. Panels (top to bottom)
-1. Header: logo, `FAMILY-SAFE CUTTER // V2.0`, input path field (it fills the free width), BROWSE at the right. There is no INPUT MEDIA panel ([[ADR-012-Logo-And-Input-In-Header]]).
+1. Header: logo, `FAMILY-SAFE CUTTER // V<APP_VERSION>`, input path field (it fills the free width), BROWSE at the right. There is no INPUT MEDIA panel ([[ADR-012-Logo-And-Input-In-Header]]).
 2. `[ 01 // PLAYER ]` (mpv video, PLAYHEAD text, key help line; red overlay inside a cut)
 3. `[ 02 // CUT TIMELINE ]`
 4. `[ 03 // CUTS ]` (REMOVE SELECTED, CLEAR ALL; double-click a cut = player to 3 s before it)
 5. `[ MEDIA STREAMS ]`
-6. `[ 04 // OUTPUT ]`: FOLDER field + CHOOSE FOLDER, FILE NAME field (default `<source name>-fs.mkv`), quality preset High / Balanced / Low (dark dropdown), `EXPECTED SIZE // ~N MB (ESTIMATE)`. See [[ADR-014-Separate-Output-Folder-And-Name]].
-7. Export information line
-8. Status bar: progress, status, FFMPEG / FFPROBE / MPV status, EXPORT, OPEN FOLDER, CANCEL. OPEN FOLDER is disabled until an export is complete (B-11).
+6. `[ 04 // OUTPUT ]`: FOLDER field + CHOOSE FOLDER, FILE NAME field (default `<source name>-fs.mkv`), quality preset High / Balanced / Low (dark dropdown), `EXPECTED SIZE // ~N MB (ESTIMATE)`, and at the right end of the same row the export information (`EXPORT IDLE`, `ELAPSED … // REMAINING …`). See [[ADR-014-Separate-Output-Folder-And-Name]].
+7. Status bar: progress, status, FFMPEG / FFPROBE / MPV status, EXPORT, OPEN FOLDER, CANCEL. OPEN FOLDER is disabled until an export is complete (B-11).
 
 Window: 1180 wide. Height: screen height − 70 px, 680 to 980 px (`window_layout`). Player: 480 px high on tall screens, else 400 px. Minimum 900 × 680. The main area scrolls with the mouse wheel.
 

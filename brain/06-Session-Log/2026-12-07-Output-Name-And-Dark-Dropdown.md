@@ -18,6 +18,7 @@ Make the quality dropdown dark, and show the output folder and the output file n
 - `choose_input`: default folder = source folder, default name = `<source name>-fs.mkv`.
 - `start_export`: sets `output_file` from the two fields. Before, a path typed in the field was ignored (only SAVE AS set `output_file`). `export_video` did not change.
 - `tests/test_output_path.py` (new).
+- After the user test (user request): the export information label (`EXPORT IDLE`, `ELAPSED … // REMAINING …`) moved to the right end of the ENCODING QUALITY row. Its separate line is removed. The tag `v2.2` moved to the new last commit.
 - Version 2.2, local tag `v2.2` ([[ADR-013-Local-Tags-For-Development-Versions]]). `.github/RELEASE_NOTES.md`: "New in 2.2".
 - `README.md`: output fields and `-fs`.
 
