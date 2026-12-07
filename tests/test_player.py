@@ -67,34 +67,71 @@ class CoalesceCommandsTests(unittest.TestCase):
         self.assertEqual(self.coalesce([]), [])
 
 
-class NextCutMarkTests(unittest.TestCase):
+class CutKeyRangeTests(unittest.TestCase):
 
-    def test_first_press_sets_start(self):
-        self.assertEqual(
-            FamilySafeCutter.next_cut_mark(None, 12.5), ("start", 12.5)
+    def run_key(self, held, position=30.0):
+        return FamilySafeCutter.cut_key_range(
+            set(held), position, 100.0, 10.0, 20.0
         )
 
-    def test_second_press_makes_the_cut(self):
+    def test_c_alone_adds_the_selection(self):
+        self.assertEqual(self.run_key(""), ("selection", (10.0, 20.0)))
+
+    def test_x_c_cuts_from_start_to_playhead(self):
+        self.assertEqual(self.run_key("x"), ("left", (0.0, 30.0)))
+
+    def test_v_c_cuts_from_playhead_to_end(self):
+        self.assertEqual(self.run_key("v"), ("right", (30.0, 100.0)))
+
+    def test_x_and_v_together_are_ignored(self):
+        self.assertEqual(self.run_key("xv"), ("ignore", None))
+
+    def test_x_at_video_start_is_ignored(self):
+        self.assertEqual(self.run_key("x", 0.0), ("ignore", None))
+
+    def test_v_at_video_end_is_ignored(self):
+        self.assertEqual(self.run_key("v", 100.0), ("ignore", None))
+
+    def test_position_is_kept_inside_the_video(self):
+        self.assertEqual(self.run_key("x", 250.0), ("left", (0.0, 100.0)))
+        self.assertEqual(self.run_key("v", -5.0), ("right", (0.0, 100.0)))
+
+    def test_empty_selection_is_ignored(self):
         self.assertEqual(
-            FamilySafeCutter.next_cut_mark(12.5, 20.0),
-            ("cut", (12.5, 20.0)),
+            FamilySafeCutter.cut_key_range(set(), 5.0, 100.0, 20.0, 20.0),
+            ("ignore", None),
         )
 
-    def test_end_before_start_is_ignored(self):
-        self.assertEqual(
-            FamilySafeCutter.next_cut_mark(12.5, 10.0), ("ignore", 12.5)
-        )
 
-    def test_end_equal_to_start_is_ignored(self):
-        self.assertEqual(
-            FamilySafeCutter.next_cut_mark(12.5, 12.5), ("ignore", 12.5)
-        )
+class FakeVar:
+    def __init__(self):
+        self.value = None
 
-    def test_start_at_zero_is_a_real_start(self):
-        # 0.0 is a valid start, not "no start".
-        self.assertEqual(
-            FamilySafeCutter.next_cut_mark(0.0, 1.0), ("cut", (0.0, 1.0))
-        )
+    def set(self, value):
+        self.value = value
+
+
+class UndoLastCutTests(unittest.TestCase):
+
+    def setUp(self):
+        self.app = make_app(cuts=[(10, 20), (30, 40)], duration=100)
+        self.app.cut_undo = [[], [(10, 20)]]
+        self.app.status_var = FakeVar()
+        self.app.refresh_cut_list = lambda: None
+        self.app.draw_timeline = lambda: None
+
+    def test_esc_puts_back_the_list_before_the_last_cut(self):
+        self.app.undo_last_cut()
+        self.assertEqual(self.app.cuts, [(10, 20)])
+        self.app.undo_last_cut()
+        self.assertEqual(self.app.cuts, [])
+        self.assertEqual(self.app.status_var.value, "LAST CUT UNDONE")
+
+    def test_nothing_to_undo_keeps_the_cuts(self):
+        self.app.cut_undo = []
+        self.app.undo_last_cut()
+        self.assertEqual(self.app.cuts, [(10, 20), (30, 40)])
+        self.assertEqual(self.app.status_var.value, "NOTHING TO UNDO")
 
 
 class CutAtTests(unittest.TestCase):
