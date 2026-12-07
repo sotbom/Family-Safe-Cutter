@@ -10,11 +10,11 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `3.1` (`APP_VERSION` in `FamilySafeCutter.py`) on branch `feature/windows-installer`, local tag `v3.1`. `main` has `3.0`. Development versions before it: `v2.3` (pull request #15), `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
+- Version: `3.1` (`APP_VERSION` in `FamilySafeCutter.py`) on `main`, local tag `v3.1`. Pull request #17 (Windows setup) is merged. Development versions before it: `v2.3` (pull request #15), `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
 - Last release: `v3.0` (2026-12-07), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v3.0 . The user merged `release/3.0` (pull request #16) and pushed the tag `v3.0` from `main`. The release run passed. This was the first run of the tag filter `v[0-9]+.0`.
 - Release before it: `v2.0` (2026-12-06). Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `feature/windows-installer` (version 3.1, Windows setup, B-20). Not published yet. `release/3.0` is merged (pull request #16).
+- Open branch: `feature/export-dialog-and-buttons` (version 3.2). `feature/windows-installer` is merged (pull request #17).
 - Next release: `v4.0`. It will have the Windows setup `FamilySafeCutter-Setup-x64.exe` next to the zip ([[ADR-019-Inno-Setup-Installer]]).
 - Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `vN.0` or a manual **Run workflow**. A tag `vN.0` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
 - Release plan: each development step gets the next version (2.1, 2.2 …) and a local tag only. The last development version becomes 3.0, the next GitHub Release ([[ADR-013-Local-Tags-For-Development-Versions]]).
@@ -40,6 +40,7 @@ tags: [state]
 - [x] `feature/ui-ux-refresh` (version 2.1, 2026-12-07, from source): new icon, input field and BROWSE in the header, cut keys C (yellow mark) / X / V / Esc, quality presets with EXPECTED SIZE. Checked by the user ("All works"). Merged in pull request #13.
 - [x] `feature/output-name-and-dark-dropdown` (version 2.2, 2026-12-07, from source): dark quality dropdown, FOLDER / CHOOSE FOLDER and FILE NAME fields with the `-fs` default. Checked by the user ("All works").
 
+- [x] Version 3.1 Windows setup (B-20): a manual **Run workflow** on `main` built `FamilySafeCutter-Setup-x64.exe`. The user installed it, used the app, checked Settings → Apps, ran the setup again (upgrade) and uninstalled it: "all works" ([[PROC-003-Make-A-Release]] E).
 - [x] Release `v3.0` (2026-12-07): the tag filter `v[0-9]+.0` started `release.yml`, and the release was made. The user downloaded the v3.0 exe and tested it (player, CANCEL, OPEN FOLDER, ADD SUBTITLE): "all works".
 - [x] `feature/subtitle-names-and-add-srt` (version 2.3, 2026-12-07, from source): subtitle tracks keep language and name, cut list stored, + ADD SUBTITLE, B-44 fix. Checked by the user in the app ("All works").
 
@@ -50,7 +51,6 @@ tags: [state]
 - Result on 2026-12-07 (branch `feature/subtitle-names-and-add-srt`): 183 tests, 180 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
-- Version 3.1: the Windows setup was not compiled yet (no Inno Setup on this PC). The first compile is the manual **Run workflow** on `feature/windows-installer`. Then the user tests install, start, upgrade and uninstall ([[PROC-003-Make-A-Release]] E).
 - The files are not signed. SmartScreen still shows a warning ([[ADR-020-No-Signing-Now-SignPath-Planned]]).
 - Version 2.3: ADD SUBTITLE with an MP4 cut video and with a `.srt` in Windows-1252 was tested by Claude only (without the window), not by the user.
 - Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).

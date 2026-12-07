@@ -1,7 +1,7 @@
 ---
 type: session-log
 date: 2026-12-07
-status: in-progress
+status: done
 tool: Claude Code (local)
 branch: feature/windows-installer
 tags: [session]
@@ -26,8 +26,8 @@ Make a Windows setup that installs Family-Safe Cutter as a program with an unins
 ## Tests
 - `python -W error::SyntaxWarning -m unittest`: 192 tests, OK (3 expected failures).
 - Syntax check: OK.
-- [ ] The setup was not compiled on this PC (no Inno Setup). Next: manual **Run workflow** on `feature/windows-installer`.
-- [ ] Install, start, upgrade and uninstall test by the user (see [[PROC-003-Make-A-Release]], section E).
+- [x] The setup was not compiled on this PC (no Inno Setup). The manual **Run workflow** on `main` (after pull request #17) built it.
+- [x] Install, start, upgrade and uninstall test by the user ([[PROC-003-Make-A-Release]], section E): all works.
 
 ## Decisions
 - [[ADR-019-Inno-Setup-Installer]]
