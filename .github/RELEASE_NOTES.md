@@ -1,6 +1,15 @@
 ## Family-Safe-Cutter 4.0 (draft)
 
-> Draft: development version 3.1. Change the title and remove this note for the 4.0 release.
+> Draft: development version 3.3. Change the title and remove this note for the 4.0 release.
+
+### New in 3.3
+- **One EXPORT / CANCEL button**: EXPORT is gray until a video is loaded, and green when it is ready.
+  During the export, the same button is a red **CANCEL** button. The separate CANCEL button is gone.
+- **Export complete window**: after the export, a window shows the new video: file name, folder, size,
+  length before and after, removed time and number of cuts, video, audio and subtitle tracks,
+  quality and export time. **OPEN IN FOLDER** opens Explorer with the video selected.
+  The OPEN FOLDER button in the status bar is gone. ADD SUBTITLE uses the same window.
+- **Click a cut** in the 03 // CUTS list: the cut is highlighted on the timeline, and the player goes to the start of the cut.
 
 ### New in 3.1
 - **Windows setup**: `FamilySafeCutter-Setup-x64.exe` installs the program in Program Files,

@@ -141,11 +141,11 @@ Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Develo
 5. Press `C` where an unwanted section starts and `C` again where it ends (or select the start and end points on the timeline and add the cut). To remove everything before or after the playhead, press `X` (before) or `V` (after). `ESC` undoes the last cut.
 6. Use `D` / `F` to move one frame at a time for an exact position. Cut sections show a red overlay in the player.
 7. Repeat the process for additional sections.
-8. Review the cut list.
+8. Review the cut list. Click a cut: it is highlighted on the timeline and the player goes to its start.
 9. Select the desired encoding quality. The app shows the expected file size.
 10. Check the output folder (CHOOSE FOLDER) and the file name. The default name ends with `-fs`.
-11. Start the export.
-12. FamilySafeCutter uses FFmpeg to generate the processed video.
+11. Start the export. The EXPORT button is gray until a video is loaded, and green when it is ready. During the export it is a red CANCEL button.
+12. FamilySafeCutter uses FFmpeg to generate the processed video. When it is done, a window shows the facts of the new video (size, length, removed time, tracks, export time). **OPEN IN FOLDER** opens Explorer with the new video selected.
 
  The original source video is not overwritten.
 
@@ -170,6 +170,7 @@ Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Develo
 | `V` | Cut right of the playhead: to the mark (if the mark is right of the playhead), else to the video end |
 | `ESC` | Cancel a mark. Without a mark: undo the last added cut |
 | `S` | Next subtitle track (or subtitles off) |
+| Click a cut in the list | Highlight the cut on the timeline and move the player (paused) to the start of the cut |
 | Double-click a cut | Move the player to 3 seconds before that cut |
 
 The keys do not work while the cursor is in a text field (for example the output file name).

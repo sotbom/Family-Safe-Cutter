@@ -32,10 +32,11 @@ Font: Cascadia Mono. Styles are in `build_style`.
 1. Header: logo, `FAMILY-SAFE CUTTER // V<APP_VERSION>`, input path field (it fills the free width), BROWSE at the right. There is no INPUT MEDIA panel ([[ADR-012-Logo-And-Input-In-Header]]).
 2. `[ 01 // PLAYER ]` (mpv video, PLAYHEAD text, key help line; red overlay inside a cut)
 3. `[ 02 // CUT TIMELINE ]`
-4. `[ 03 // CUTS ]` (REMOVE SELECTED, CLEAR ALL; double-click a cut = player to 3 s before it)
+4. `[ 03 // CUTS ]` (REMOVE SELECTED, CLEAR ALL; click a cut = highlight on the timeline (bright red, yellow border) and player to the cut start; double-click a cut = player to 3 s before it)
 5. `[ MEDIA STREAMS ]`
 6. `[ 04 // OUTPUT ]`: FOLDER field + CHOOSE FOLDER, FILE NAME field (default `<source name>-fs.mkv`), quality preset High / Balanced / Low (dark dropdown), `EXPECTED SIZE // ~N MB (ESTIMATE)`, and at the right end of the same row the export information (`EXPORT IDLE`, `ELAPSED … // REMAINING …`). See [[ADR-014-Separate-Output-Folder-And-Name]].
-7. Status bar: progress, status, FFMPEG / FFPROBE / MPV status, EXPORT, OPEN FOLDER, CANCEL. OPEN FOLDER is disabled until an export is complete (B-11).
+7. Status bar: progress, status, FFMPEG / FFPROBE / MPV status, and one EXPORT / CANCEL button: gray (disabled) without media, green when a video is loaded, red `[X] CANCEL EXPORT` during the export ([[ADR-021-Export-Cancel-Button-And-Done-Window]]).
+8. After an export: the EXPORT COMPLETE window (dark, Cascadia Mono): the facts of the new file, OPEN IN FOLDER and CLOSE. ADD SUBTITLE uses the same window.
 
 Window: 1180 wide. Height: screen height − 70 px, 680 to 980 px (`window_layout`). Player: 480 px high on tall screens, else 400 px. Minimum 900 × 680. The main area scrolls with the mouse wheel.
 

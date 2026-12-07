@@ -25,16 +25,17 @@ All worker threads are daemon threads.
 ## 3. Messages (`self.ui_queue.put((type, value))`)
 | Type | Value | Main-thread action |
 |---|---|---|
-| `media_loaded` | dict: duration, audio, subtitles, attachments | Set duration, handles, stream info. |
+| `media_loaded` | dict: duration, audio, subtitles, attachments | Set duration, handles, stream info. The EXPORT button becomes green (`ready`). |
 | `preview` | PNG path | `show_preview`. |
 | `progress` | dict: percentage, elapsed, remaining | Progress bar, ETA text. |
 | `status` | text | Status bar text. |
-| `success` | output path | Set `last_output_file`, enable OPEN FOLDER, "EXPORT COMPLETE" dialog. |
+| `success` | output path | Set `last_output_file`, write the sidecar, start `export_report_worker` (ffprobe of the new file). |
+| `export_report` | dict: path, rows | `show_done_window`: the EXPORT COMPLETE window with OPEN IN FOLDER. |
 | `error` | text | Error dialog. |
 | `player_ready` | None | `on_player_ready`: MPV ONLINE, load the open video. |
 | `player_state` | dict: position, paused, fps | `on_player_state`: playhead text and line, red overlay. |
 | `player_error` | text | `on_player_error`: MPV ERROR, PNG preview fallback. |
-| `finished` | None | Enable EXPORT, disable CANCEL. |
+| `finished` | None | The button is a green EXPORT button again (`ready`; `no_media` if no video). |
 
 ## 4. How to add a message
 1. In the worker, call `self.ui_queue.put(("my_type", value))`.
