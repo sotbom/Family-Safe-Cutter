@@ -1,7 +1,7 @@
 ---
 type: session-log
 date: 2026-12-07
-status: in-progress
+status: done
 tool: Claude Code (local)
 branch: feature/export-dialog-and-buttons
 tags: [session]
@@ -24,7 +24,7 @@ Do the UI changes that the user asked for after the Windows setup test, then pre
 ## Tests
 - `python -W error::SyntaxWarning -m unittest`: 215 tests, OK (3 expected failures).
 - Claude ran the real app (window open) with a generated 12 s video: load → button `ready`; click cut 2 → highlighted, player at 0:07; export → button red CANCEL, then the EXPORT COMPLETE window with the correct facts; button green again. No errors. No mpv process left.
-- [ ] Test by the user (setup from a manual run): look of the window and buttons, CANCEL in a real export.
+- [x] Test by the user (setup from a manual run on the branch): all works.
 
 ## Decisions
 - [[ADR-021-Export-Cancel-Button-And-Done-Window]]
@@ -34,4 +34,4 @@ Do the UI changes that the user asked for after the Windows setup test, then pre
 - The tag `v3.2` was on GitHub already (annotated, on the merge commit of pull request #17). It did not start a release. The new development version is 3.3.
 
 ## Next
-- The user tests version 3.3. Then version 4.0 and tag `v4.0`.
+- Pull request #18 is merged. Branch `release/4.0`: `APP_VERSION` 4.0 and final release notes. The user pushes the tag `v4.0`.
