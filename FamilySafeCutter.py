@@ -28,6 +28,34 @@ JUMP_BEFORE_CUT = 3.0
 # playback position, in seconds.
 PLAYER_POLL_INTERVAL = 0.04
 
+# EXPORT: encoding quality presets -> libx264 CRF value.
+# Lower CRF = better picture and a bigger file.
+QUALITY_PRESETS = {
+    "High": 18,
+    "Balanced": 23,
+    "Low": 28
+}
+
+DEFAULT_QUALITY = "Balanced"
+
+# EXPECTED SIZE: estimated video bits per pixel for each CRF
+# (libx264, preset medium), and the largest part of the
+# source video bitrate that the new video can use.
+SIZE_BITS_PER_PIXEL = {
+    18: 0.10,
+    23: 0.06,
+    28: 0.035
+}
+
+SIZE_SOURCE_CAP = {
+    18: 1.0,
+    23: 0.7,
+    28: 0.45
+}
+
+# The export encodes each audio stream as AAC 320 kbit/s.
+EXPORT_AUDIO_KBPS = 320
+
 
 # ============================================================
 # COLORS
@@ -691,7 +719,11 @@ class FamilySafeCutter:
         self.output_var = tk.StringVar()
 
         self.quality_var = tk.StringVar(
-            value="Very High"
+            value=DEFAULT_QUALITY
+        )
+
+        self.size_estimate_var = tk.StringVar(
+            value="EXPECTED SIZE // --"
         )
 
         self.export_info_var = tk.StringVar(
@@ -1310,19 +1342,31 @@ class FamilySafeCutter:
             side="left"
         )
 
-        ttk.Combobox(
+        quality_box = ttk.Combobox(
             settings,
             textvariable=self.quality_var,
-            values=[
-                "Very High",
-                "High",
-                "Balanced"
-            ],
+            values=list(QUALITY_PRESETS),
             state="readonly",
-            width=16
-        ).pack(
+            width=12
+        )
+
+        quality_box.pack(
             side="left",
             padx=10
+        )
+
+        quality_box.bind(
+            "<<ComboboxSelected>>",
+            lambda event: self.update_size_estimate()
+        )
+
+        ttk.Label(
+            settings,
+            textvariable=self.size_estimate_var,
+            foreground=TEXT_DIM
+        ).pack(
+            side="left",
+            padx=(10, 0)
         )
 
         # ====================================================
@@ -1679,6 +1723,10 @@ class FamilySafeCutter:
                 s for s in streams
                 if s.get("codec_type") == "attachment"
             ]
+
+            self.video_info = self.video_stream_info(
+                info
+            )
 
             self.duration = duration
 
@@ -2546,6 +2594,9 @@ class FamilySafeCutter:
         # The cuts changed: the red overlay must update.
         self.overlay_dirty = True
         self.update_cut_overlay()
+
+        # The kept duration changed: so did the expected size.
+        self.update_size_estimate()
 
     def remove_selected_cut(self):
 
@@ -3767,15 +3818,185 @@ class FamilySafeCutter:
 
     def get_crf(self):
 
-        quality = self.quality_var.get()
+        return str(
+            QUALITY_PRESETS.get(
+                self.quality_var.get(),
+                QUALITY_PRESETS[DEFAULT_QUALITY]
+            )
+        )
 
-        if quality == "Very High":
-            return "16"
+    @staticmethod
+    def video_stream_info(info):
 
-        if quality == "High":
-            return "18"
+        """
+        From ffprobe JSON: width, height, fps and the video
+        bitrate in kbit/s of the first video stream.
+        A value is None when ffprobe does not give it.
+        """
 
-        return "20"
+        streams = info.get("streams", [])
+
+        video = next(
+            (
+                s for s in streams
+                if s.get("codec_type") == "video"
+                and not s.get(
+                    "disposition", {}
+                ).get("attached_pic")
+            ),
+            {}
+        )
+
+        def number(value):
+
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                return None
+
+            return value if value > 0 else None
+
+        fps = None
+        rate = str(video.get("avg_frame_rate") or "")
+
+        if "/" in rate:
+
+            top, bottom = rate.split("/", 1)
+            top, bottom = number(top), number(bottom)
+
+            if top and bottom:
+                fps = top / bottom
+
+        else:
+
+            fps = number(rate)
+
+        kbps = number(video.get("bit_rate"))
+
+        if kbps is None:
+
+            # MKV files often have only the total bitrate.
+            total = number(
+                info.get("format", {}).get("bit_rate")
+            )
+
+            if total:
+
+                audio = sum(
+                    number(s.get("bit_rate")) or 0
+                    for s in streams
+                    if s.get("codec_type") == "audio"
+                )
+
+                kbps = total - audio if total > audio else None
+
+        return {
+            "width": number(video.get("width")),
+            "height": number(video.get("height")),
+            "fps": fps,
+            "video_kbps": kbps / 1000 if kbps else None
+        }
+
+    @staticmethod
+    def estimate_output_bytes(
+        kept_seconds,
+        crf,
+        audio_streams,
+        width=None,
+        height=None,
+        fps=None,
+        source_video_kbps=None
+    ):
+
+        """
+        Expected size of the exported file in bytes. It is an
+        estimate: the real size depends on the picture.
+        Video: pixels per second x bits per pixel for the CRF,
+        not more than a part of the source video bitrate.
+        Audio: AAC 320 kbit/s for each audio stream.
+        Missing values: 1920 x 1080 at 25 fps.
+        """
+
+        if kept_seconds <= 0:
+            return 0
+
+        crf = int(crf)
+
+        width = width or 1920
+        height = height or 1080
+        fps = fps or 25.0
+
+        video_kbps = (
+            width * height * fps
+            * SIZE_BITS_PER_PIXEL.get(crf, 0.06)
+            / 1000
+        )
+
+        if source_video_kbps:
+
+            video_kbps = min(
+                video_kbps,
+                source_video_kbps
+                * SIZE_SOURCE_CAP.get(crf, 0.7)
+            )
+
+        audio_kbps = EXPORT_AUDIO_KBPS * max(0, audio_streams)
+
+        # About 1 % for the container (MKV / MP4).
+        total_kbps = (video_kbps + audio_kbps) * 1.01
+
+        return int(
+            total_kbps * 1000 / 8 * kept_seconds
+        )
+
+    @staticmethod
+    def format_size(size_bytes):
+
+        """Short size text: "~850 MB" or "~2.4 GB"."""
+
+        megabytes = size_bytes / (1024 * 1024)
+
+        if megabytes >= 1024:
+            return f"~{megabytes / 1024:.1f} GB"
+
+        return f"~{max(1, round(megabytes))} MB"
+
+    def update_size_estimate(self):
+
+        """Show the expected size of the export (UI thread)."""
+
+        if not hasattr(self, "size_estimate_var"):
+            return
+
+        if self.duration <= 0:
+
+            self.size_estimate_var.set(
+                "EXPECTED SIZE // --"
+            )
+
+            return
+
+        kept = sum(
+            end - start
+            for start, end in self.calculate_kept_segments()
+        )
+
+        info = getattr(self, "video_info", None) or {}
+
+        size = self.estimate_output_bytes(
+            kept,
+            self.get_crf(),
+            len(self.audio_streams),
+            info.get("width"),
+            info.get("height"),
+            info.get("fps"),
+            info.get("video_kbps")
+        )
+
+        self.size_estimate_var.set(
+            "EXPECTED SIZE // "
+            f"{self.format_size(size)} (ESTIMATE)"
+        )
 
     @staticmethod
     def is_mp4_family_output(path):
@@ -5206,6 +5427,8 @@ class FamilySafeCutter:
                     self.status_var.set(
                         "MEDIA LOADED // READY"
                     )
+
+                    self.update_size_estimate()
 
                     if self.player_ready:
 
