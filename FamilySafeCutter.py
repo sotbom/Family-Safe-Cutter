@@ -74,6 +74,18 @@ CUT_RECORD_TAG = "FAMILY_SAFE_CUTS"
 CUT_RECORD_FORMAT = 1
 CUT_RECORD_SIDECAR_SUFFIX = ".fscuts.json"
 
+# Help text of the (i) mark next to the cut list checkbox.
+CUT_LIST_HELP = (
+    "Saves a small text file next to the new video: "
+    "<video>.fscuts.json. It lists the parts that you cut out.\n\n"
+    "+ ADD SUBTITLE uses this list to fit a subtitle that was "
+    "made for the original video into the cut video.\n\n"
+    "The cut list is also stored inside the video file, so the "
+    "file is optional. Keep it if another program can change "
+    "the video later (for example a converter), because that "
+    "can remove the list inside the video."
+)
+
 # ADD SUBTITLE (B-41): language codes (ISO 639-2) in the list.
 # The user can also type another 3-letter code.
 SUBTITLE_LANGUAGES = (
@@ -415,11 +427,57 @@ class FamilySafeCutter:
                 f"Cannot open the folder:\n\n{exc}"
             )
 
+    def add_tooltip(self, widget, text):
+
+        """Show a small dark help box while the mouse is on widget."""
+
+        tip = {"window": None}
+
+        def show(event=None):
+
+            if tip["window"] is not None:
+                return
+
+            window = tk.Toplevel(widget)
+            window.overrideredirect(True)
+            window.attributes("-topmost", True)
+
+            tk.Label(
+                window,
+                text=text,
+                bg=PANEL,
+                fg=TEXT,
+                font=("Cascadia Mono", 9),
+                justify="left",
+                wraplength=440,
+                padx=10,
+                pady=8,
+                highlightthickness=1,
+                highlightbackground=GREEN
+            ).pack()
+
+            window.geometry(
+                f"+{widget.winfo_rootx() + 18}"
+                f"+{widget.winfo_rooty() + 22}"
+            )
+
+            tip["window"] = window
+
+        def hide(event=None):
+
+            if tip["window"] is not None:
+                tip["window"].destroy()
+                tip["window"] = None
+
+        widget.bind("<Enter>", show)
+        widget.bind("<Leave>", hide)
+        widget.bind("<ButtonPress>", hide)
+
     # ========================================================
     # DONE WINDOW (EXPORT COMPLETE / SUBTITLE ADDED)
     # ========================================================
 
-    def start_export_report(self, path):
+    def start_export_report(self, path, cut_list_note=""):
 
         """
         Collect the facts for the EXPORT COMPLETE window (UI
@@ -443,6 +501,7 @@ class FamilySafeCutter:
                 if self.export_started_at
                 else None
             ),
+            "cut_list": cut_list_note,
         }
 
         threading.Thread(
@@ -659,7 +718,24 @@ class FamilySafeCutter:
                 )
             )
 
+        if summary.get("cut_list"):
+
+            rows.append(("CUT LIST FILE", summary["cut_list"]))
+
         return rows
+
+    @staticmethod
+    def cut_list_note(path, saved, error=""):
+
+        """Text of the CUT LIST FILE row in the done window."""
+
+        if not saved:
+            return "not saved (the list is inside the video)"
+
+        if error:
+            return f"NOT SAVED: {error}"
+
+        return "saved: " + os.path.basename(path) + CUT_RECORD_SIDECAR_SUFFIX
 
     def show_done_window(self, title, heading, rows, path, parent=None):
 
@@ -1230,6 +1306,11 @@ class FamilySafeCutter:
 
         self.quality_var = tk.StringVar(
             value=DEFAULT_QUALITY
+        )
+
+        # Also write "<output>.fscuts.json" after the export.
+        self.save_cut_list_var = tk.BooleanVar(
+            value=True
         )
 
         self.size_estimate_var = tk.StringVar(
@@ -1967,6 +2048,43 @@ class FamilySafeCutter:
             font=("Cascadia Mono", 9)
         ).pack(
             side="right"
+        )
+
+        # Cut list file (.fscuts.json): the user chooses.
+        cut_list_row = ttk.Frame(
+            output_frame
+        )
+
+        cut_list_row.pack(
+            fill="x",
+            pady=(8, 0)
+        )
+
+        ttk.Checkbutton(
+            cut_list_row,
+            text="ALSO SAVE THE CUT LIST FILE (.fscuts.json)",
+            variable=self.save_cut_list_var
+        ).pack(
+            side="left"
+        )
+
+        cut_list_info = tk.Label(
+            cut_list_row,
+            text="(i)",
+            bg=BG,
+            fg=GREEN,
+            font=("Cascadia Mono", 9, "bold"),
+            cursor="question_arrow"
+        )
+
+        cut_list_info.pack(
+            side="left",
+            padx=(8, 0)
+        )
+
+        self.add_tooltip(
+            cut_list_info,
+            CUT_LIST_HELP
         )
 
         # ====================================================
@@ -2969,6 +3087,20 @@ class FamilySafeCutter:
             )
         )
 
+    @staticmethod
+    def preview_dir():
+
+        """
+        Folder for the PNG preview (only used when mpv does not
+        work): %LOCALAPPDATA%\\Temp\\FamilySafeCutter\\preview.
+        """
+
+        return os.path.join(
+            tempfile.gettempdir(),
+            "FamilySafeCutter",
+            "preview"
+        )
+
     def generate_preview(self, seconds):
 
         self.preview_job = None
@@ -2988,12 +3120,9 @@ class FamilySafeCutter:
 
                 pass
 
-        temp_dir = os.path.join(
-            os.path.dirname(
-                self.input_file
-            ),
-            ".family_safe_preview"
-        )
+        # Not next to the video: in the user's temp folder
+        # (AppData), deleted when the app closes.
+        temp_dir = self.preview_dir()
 
         try:
 
@@ -6851,6 +6980,11 @@ class FamilySafeCutter:
             time.monotonic()
         )
 
+        # The checkbox value when the export starts.
+        self.export_save_cut_list = bool(
+            self.save_cut_list_var.get()
+        )
+
         self.progress["value"] = 0
 
         self.export_info_var.set(
@@ -7766,12 +7900,21 @@ class FamilySafeCutter:
 
                     self.last_output_file = value
 
-                    # Sidecar cut list (B-41). A failure is
-                    # not fatal: the file tag has the list too.
-                    sidecar_error = self.write_cut_sidecar(
-                        value,
-                        self.export_cut_json
+                    # Sidecar cut list (B-41), only when the
+                    # checkbox is on. A failure is not fatal:
+                    # the file tag has the list too.
+                    save_cut_list = getattr(
+                        self, "export_save_cut_list", True
                     )
+
+                    sidecar_error = ""
+
+                    if save_cut_list:
+
+                        sidecar_error = self.write_cut_sidecar(
+                            value,
+                            self.export_cut_json
+                        )
 
                     if sidecar_error:
 
@@ -7783,7 +7926,14 @@ class FamilySafeCutter:
                     # Read the new file in a worker thread, then
                     # show the "EXPORT COMPLETE" window
                     # ("export_report" message).
-                    self.start_export_report(value)
+                    self.start_export_report(
+                        value,
+                        self.cut_list_note(
+                            value,
+                            save_cut_list,
+                            sidecar_error
+                        )
+                    )
 
                 elif message_type == "export_report":
 
@@ -7910,6 +8060,12 @@ def main():
                 pass
 
         app.stop_player()
+
+        # The PNG preview folder (in AppData\Local\Temp).
+        shutil.rmtree(
+            os.path.dirname(app.preview_dir()),
+            ignore_errors=True
+        )
 
         root.destroy()
 

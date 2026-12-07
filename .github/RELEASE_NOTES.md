@@ -2,6 +2,13 @@
 
 All changes since version 3.0.
 
+### New in 4.0
+- **Cut list file is your choice**: the checkbox **ALSO SAVE THE CUT LIST FILE (.fscuts.json)** in 04 // OUTPUT.
+  Hover the **(i)** mark to read what the file does. The cut list is always stored inside the video too.
+- The PNG preview (only used when the player does not work) is no longer saved in a `.family_safe_preview`
+  folder next to your video. It is in your temp folder (AppData) and is deleted when you close the app.
+  You can delete old `.family_safe_preview` folders from earlier versions.
+
 ### New in 3.3
 - **One EXPORT / CANCEL button**: EXPORT is gray until a video is loaded, and green when it is ready.
   During the export, the same button is a red **CANCEL** button. The separate CANCEL button is gone.

@@ -143,7 +143,7 @@ Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Develo
 7. Repeat the process for additional sections.
 8. Review the cut list. Click a cut: it is highlighted on the timeline and the player goes to its start.
 9. Select the desired encoding quality. The app shows the expected file size.
-10. Check the output folder (CHOOSE FOLDER) and the file name. The default name ends with `-fs`.
+10. Check the output folder (CHOOSE FOLDER) and the file name. The default name ends with `-fs`. Select or clear **ALSO SAVE THE CUT LIST FILE (.fscuts.json)**: hover the **(i)** mark for help. The cut list is always stored inside the video too; the file is a second copy that `+ ADD SUBTITLE` can use.
 11. Start the export. The EXPORT button is gray until a video is loaded, and green when it is ready. During the export it is a red CANCEL button.
 12. FamilySafeCutter uses FFmpeg to generate the processed video. When it is done, a window shows the facts of the new video (size, length, removed time, tracks, export time). **OPEN IN FOLDER** opens Explorer with the new video selected.
 
