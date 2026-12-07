@@ -37,6 +37,7 @@ Only `player_ipc_loop` reads and writes the pipe. See [[Threading-and-UI-Queue]]
 | V | `cut_key_pressed("v")` | Adds a cut right of the playhead: to the mark, when the mark is right of the playhead, else to the video end. |
 | Esc | `escape_pressed` | Cancels a waiting mark. Else `undo_last_cut`: puts back the cut list from before the last added cut (`cut_undo`). |
 | S | `cycle_subtitles` | Next subtitle track, or off. |
+| Click on a cut (list) | `on_cut_selected` | Highlight the cut on the timeline. Pause, seek to the cut start. |
 | Double-click on a cut | `jump_to_selected_cut` | Pause, seek to 3 s (`JUMP_BEFORE_CUT`) before the cut. |
 | Left / Right (timeline) | `keyboard_move` | Move the active handle (as before). The player seeks to it. |
 

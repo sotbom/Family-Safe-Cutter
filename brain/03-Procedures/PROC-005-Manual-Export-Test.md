@@ -28,18 +28,18 @@ Keep test media outside the repository.
 8. Add a cut near the start. Add a second cut in the middle.
 9. Add a third cut that overlaps the second cut. Make sure that the two cuts merge.
 10. Remove one cut. Add it again.
-11. Player (B-27): press Space. Make sure that the video plays in the app with sound and subtitles. Press Space again to pause. Press F and D. Make sure that the picture moves one frame. Press C, play on, press C again. Make sure that a new cut shows in the list and on the timeline. Play through a cut. Make sure that the red overlay shows only inside the cut. Double-click a cut. Make sure that the player goes to 3 s before it.
-12. Click EXPORT. Make sure that the status shows `MPV ● OFF (EXPORT)` and the player shows "PLAYER IS OFF TO SAVE MEMORY". After the export, make sure that the player shows the same frame again.
+11. Player (B-27): press Space. Make sure that the video plays in the app with sound and subtitles. Press Space again to pause. Press F and D. Make sure that the picture moves one frame. Press C, play on, press C again. Make sure that a new cut shows in the list and on the timeline. Play through a cut. Make sure that the red overlay shows only inside the cut. Click a cut in the list. Make sure that the cut is highlighted on the timeline (yellow border) and that the player goes to the start of the cut. Double-click a cut. Make sure that the player goes to 3 s before it.
+12. Before a video is loaded, make sure that EXPORT is gray and does nothing. After the load, make sure that it is green. Click EXPORT. Make sure that the button changes to a red CANCEL button. Make sure that the status shows `MPV ● OFF (EXPORT)` and the player shows "PLAYER IS OFF TO SAVE MEMORY". After the export, make sure that the player shows the same frame again.
 13. Make sure that the progress bar and the ETA change.
-14. Wait for "EXPORT COMPLETE". Make sure that OPEN FOLDER is disabled during the export and enabled after it.
-15. Click OPEN FOLDER. Make sure that Explorer opens the output folder and selects the new file (B-11).
+14. Wait for the "EXPORT COMPLETE" window. Make sure that it shows the file, folder, size, length, removed time, tracks, quality and export time. Make sure that the button is a green EXPORT button again.
+15. Click OPEN IN FOLDER. Make sure that Explorer opens the output folder and selects the new file (B-11).
 16. Open the output video in a media player (for example VLC or MPV).
 17. Make sure that the cut sections are not in the output.
 18. Make sure that the audio is in sync on each audio stream.
 19. Make sure that the subtitles are in sync after each cut.
 20. Make sure that the subtitle font is correct (attachment).
-21. Start a new export. Click CANCEL during the export.
-22. Make sure that the app stops the export and deletes the partial output file. Make sure that no `ffmpeg.exe` process stays in Task Manager (B-03). Make sure that OPEN FOLDER stays disabled.
+21. Start a new export. Click the red CANCEL button during the export, then Yes.
+22. Make sure that the app stops the export and deletes the partial output file. Make sure that no `ffmpeg.exe` process stays in Task Manager (B-03). Make sure that no EXPORT COMPLETE window opens, and that the button is a green EXPORT button again.
 23. Close the app during an export. Make sure that no `ffmpeg.exe` process stays in Task Manager.
 
 ## Result

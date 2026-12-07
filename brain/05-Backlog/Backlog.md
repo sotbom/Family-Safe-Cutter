@@ -43,6 +43,9 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-47 | One EXPORT / CANCEL button: gray without media, green when loaded, red CANCEL during the export. The CANCEL button is removed ([[ADR-021-Export-Cancel-Button-And-Done-Window]]). | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
+| B-48 | EXPORT COMPLETE window with the facts of the new video and OPEN IN FOLDER. The OPEN FOLDER button is removed. ADD SUBTITLE uses the same window. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
+| B-49 | Click a cut in the list: highlight on the timeline, player to the cut start. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | B-20 | Windows setup (Inno Setup): Program Files, Start menu, optional desktop shortcut, entry in Settings → Apps, uninstaller, upgrade in place. The zip stays ([[ADR-019-Inno-Setup-Installer]]). Tested by the user: all works. | [[2026-12-07-Windows-Setup]] |
 | B-44 | Found by the user in the 2.3 test (also in 2.2): an export failed with "Invalid data found when processing input", because a subtitle track had no text after the cuts (empty `.srt`). Fixed: `prepare_subtitles` skips such a track ([[ADR-018-Skip-Empty-Subtitle-Tracks]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | B-06 | Confirmed (all 33 tracks of Arcane S01E01 were `und` after the export) and fixed: each subtitle track keeps its language, name and default mark ([[ADR-015-Keep-Subtitle-Track-Names]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
