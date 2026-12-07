@@ -24,6 +24,7 @@ Style: minimal "hacker terminal". Dark green background, bright green accents, m
 | RED | `#FF5264` | Cuts, END handle, errors |
 | RED_DARK | `#4D1820` | Cut fill |
 | PLAYHEAD | `#FFC04D` | Player position (timeline line, PLAYHEAD text) (B-27) |
+| CUT_MARK | `#FFF04D` | Yellow dashed line on the timeline where C was pressed (waiting mark) |
 
 Font: Cascadia Mono. Styles are in `build_style`.
 

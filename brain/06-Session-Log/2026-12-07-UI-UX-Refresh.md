@@ -18,16 +18,19 @@ Make four UI/UX changes: new logo, input field in the header, new cut keys, qual
 - `build_ui`: logo canvas, input path field and BROWSE in the header. INPUT MEDIA panel removed. Panels renumbered 01–04. See [[UI-Theme]].
 - Player keys, first version: C = add selection, hold X / V + C = cut to start / end. The user tested it: C alone did the same as V + C (after a cut the selection is "after the cut → end").
 - Player keys, final version (user request): C = mark, C again anywhere = cut between the two marks. X = cut start → playhead. V = cut playhead → end. Esc = cancel the mark, else undo the last cut. New `cut_key_action`, `cut_key_pressed`, `escape_pressed`, `undo_last_cut`, `pending_cut_mark`, `cut_undo`. Removed `next_cut_mark`, `mark_cut_at_playhead`, `cancel_cut_mark`, `pending_cut_start`. See [[Player]].
+- Player keys, third version (second user test): yellow dashed line at the C mark on the timeline (`draw_cut_mark`, `CUT_MARK`). X cuts from the mark (if left of the playhead) to the playhead, V cuts from the playhead to the mark (if right of it), as in CapCut.
 - Quality: `QUALITY_PRESETS` High 18 / Balanced 23 / Low 28 (default Balanced). New `video_stream_info`, `estimate_output_bytes`, `format_size`, `update_size_estimate`. `EXPECTED SIZE` label in the OUTPUT panel. `export_video` did not change.
 - Tests: `tests/test_player.py` (C key and Esc undo tests), `tests/test_estimate.py` (new).
 - `README.md`: keys, usage steps, quality table with the expected size.
 
 ## Tests
-- [x] `python -m unittest -v`: 120 tests, OK, 3 expected failures (as before).
+- [x] `python -m unittest -v`: 124 tests, OK, 3 expected failures (as before).
 - [x] Syntax check (`ast.parse`): OK.
 - [x] Start test: the window opens, the header path field is 582 px wide, `get_crf` gives 23, the expected size shows `~1.6 GB` for 1 hour with 2 audio streams (default values).
 - [x] The user checked the first key version: problem found (see Changes). Fixed.
-- [ ] The user checks the GUI again: icon, header, keys C / C, X, V, Esc, size label. Result:
+- [x] The user checked the second key version: no visible mark, and X / V went to the video start / end. Fixed in the third version.
+- [x] Start test: the yellow mark line draws at the mark and goes away when the mark is cleared.
+- [ ] The user checks the third key version and the size label. Result:
 - [ ] [[PROC-005-Manual-Export-Test]] with each preset, and compare the real size with the estimate. Result:
 
 ## Decisions

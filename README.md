@@ -25,8 +25,8 @@
   - `SHIFT + ←` / `SHIFT + →` — move by 1 second
 - Built-in video player with sound and subtitles (bundled mpv):
   - `SPACE` play / pause, `D` / `F` one frame back / forward
-  - `C` sets a mark, `C` again adds the cut between the two marks
-  - `X` cuts from the video start to the playhead, `V` cuts from the playhead to the video end
+  - `C` sets a mark (a yellow line on the timeline), `C` again adds the cut between the two marks
+  - `X` cuts left of the playhead (to the mark, or to the video start), `V` cuts right of the playhead (to the mark, or to the video end)
   - `ESC` cancels a mark, or undoes the last added cut
   - A red overlay shows when the playback is inside a cut
 - Displays detected media stream information
@@ -157,9 +157,9 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
 | `SPACE` | Play / pause |
 | `F` | One frame forward |
 | `D` | One frame back |
-| `C` | First press: mark at the playhead. Second press (anywhere): the cut between the two marks is added |
-| `X` | Cut from the video start to the playhead |
-| `V` | Cut from the playhead to the video end |
+| `C` | First press: mark at the playhead (yellow line on the timeline). Second press (anywhere): the cut between the two marks is added |
+| `X` | Cut left of the playhead: from the mark (if the mark is left of the playhead), else from the video start |
+| `V` | Cut right of the playhead: to the mark (if the mark is right of the playhead), else to the video end |
 | `ESC` | Cancel a mark. Without a mark: undo the last added cut |
 | `S` | Next subtitle track (or subtitles off) |
 | Double-click a cut | Move the player to 3 seconds before that cut |
