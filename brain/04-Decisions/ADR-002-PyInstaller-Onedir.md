@@ -17,6 +17,6 @@ Ship a zip of the folder.
 
 ## Consequences
 - Easier to debug than onefile. Faster start (no extraction).
-- The user must extract a zip. A later option is onefile or an installer. See [[Backlog]].
+- The user must extract a zip. Since version 3.1, a Windows setup packs the same folder ([[ADR-019-Inno-Setup-Installer]]). The zip stays as a portable option.
 - See [[FFmpeg-Discovery-and-Packaging]].
 - Since [[ADR-008-Build-Workflow-For-Each-Change]], `build.yml` also builds the exe for each pull request. `release.yml` reuses it.
