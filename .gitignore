@@ -10,6 +10,7 @@ dist/
 # App temporary folders (created beside the video)
 .family_safe_preview/
 .family_safe_v4_*/
+.family_safe_addsub_*/
 
 # Obsidian per-user state (keep the rest of .obsidian/)
 brain/.obsidian/workspace*.json

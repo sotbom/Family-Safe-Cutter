@@ -176,6 +176,19 @@ The keys do not work while the cursor is in a text field (for example the output
 
  In MKV output the subtitles stay SubRip. MP4 and MOV files cannot store SubRip, so for MP4/MOV output the subtitles are converted to the MP4 subtitle format (`mov_text`).
 
+ Each exported subtitle track keeps its language, name (for example "SDH") and default mark, so your player's subtitle menu shows "English", "English SDH", "Arabic" … instead of "Unknown".
+
+### Add a corrected subtitle later (`+ ADD SUBTITLE`)
+
+ The export stores its cut list inside the video and in a small file next to it (`<video>.fscuts.json`). Later you can add a corrected `.srt` that was made for the **original, uncut** video:
+
+1. Click **+ ADD SUBTITLE** (top right).
+2. Choose the cut video and the `.srt` file.
+3. Set the language (for example `eng`) and a track name.
+4. Click **>> ADD SUBTITLE**.
+
+ The app moves the subtitle times to match the cuts and writes a new file `<video>-sub.mkv` (or `.mp4`). Video and audio are copied, not re-encoded, so this takes only seconds. The `.srt` can be UTF-8 or Windows-1252. This works only for videos exported by version 2.3 or later.
+
  ## Matroska Attachments
 
  When working with Matroska (`.mkv`) files, FamilySafeCutter can preserve supported attachment streams when exporting the processed media.
@@ -272,6 +285,8 @@ The application looks for FFmpeg **only** in its own `assets` folder. Installing
  ### Subtitle Timing Issues
 
  Subtitle retiming currently targets supported **SRT** subtitle streams. Other subtitle formats may not receive the same timestamp adjustment behavior.
+
+ **The subtitle text is different each time I play the video.** The subtitles in a video file are fixed text; FamilySafeCutter does no speech recognition. Usually the player chose a different track (for example "English" vs "English SDH"); pick the track by name in the player's subtitle menu. Some players (for example PotPlayer's real-time subtitles, or Windows 11 Live Captions) can make their own subtitles from the sound; that text changes between plays. Turn that feature off to see the subtitles stored in the file.
 
  ## License
 

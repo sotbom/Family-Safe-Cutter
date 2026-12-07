@@ -1,7 +1,7 @@
 ---
 type: architecture
 status: protected
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [architecture, export, ffmpeg, protected]
 ---
 
@@ -51,13 +51,18 @@ ffmpeg -hide_banner -y -progress pipe:1 -nostats
   -c:a aac -b:a 320k              (only if audio)
   -c:s srt | mov_text             (only if subtitles; mov_text for MP4/MOV)
   -c:t copy                       (only if attachments are kept)
+  -metadata:s:s:N language=… title=…  -disposition:s:N …   (each subtitle track, since 2.3)
   -map_metadata 0 -map_chapters -1
+  -metadata FAMILY_SAFE_CUTS=<json>   (+ -movflags +use_metadata_tags for MP4/MOV, since 2.3)
   <output>
 ```
 > [!note] Output container (B-02)
 > `is_mp4_family_output` is true for `.mp4`, `.mov` and `.m4v`. These containers cannot store SubRip or attachments.
 > For them, the export uses `-c:s mov_text` and does not map attachments. It sends the status `FONTS SKIPPED`.
 > MKV output does not change. Other types (`.webm`, `.avi`) use the MKV rules. See [[Backlog]] item B-25.
+> [!note] Track metadata and cut list (version 2.3)
+> The user approved these two additions to the protected command. See [[ADR-015-Keep-Subtitle-Track-Names]], [[ADR-016-Store-Cut-List-In-Export]] and [[Subtitle-Tracks-And-Add-Subtitle]].
+> After "EXPORT COMPLETE", the app also writes `<output>.fscuts.json`.
 > [!warning] All `-i` inputs must come before `-filter_complex` and `-map`.
 > A wrong order gives the error "Option map ... cannot be applied to input url".
 

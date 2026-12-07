@@ -15,7 +15,6 @@ When an item is done, move it to the "Done" table and write the session log link
 |---|---|---|---|
 | B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. Since B-27, only without mpv (PNG fallback). | to-verify | [[Preview-System]] |
 | B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Also `export_video` reads `quality_var` (via `get_crf`) in the worker thread. Tk calls from a worker are not safe. Since B-27, only without mpv. A test script without `mainloop` got "main thread is not in main loop" on this path. | to-verify | [[Threading-and-UI-Queue]] |
-| B-06 | Retimed subtitles lose the language and title tags (only global metadata is mapped). | to-verify | [[Subtitle-Retiming]] |
 | B-09 | `ffmpeg_override` exists, but no UI control sets it (dead code). | idea | [[FFmpeg-Discovery-and-Packaging]] |
 | B-22 | `calculate_kept_segments`: a cut that starts after the video end gives a kept segment past the end (duration 100, cut (120, 130) gives (0, 120)). Low risk: the timeline handles stay inside the video. Test: `test_cut_that_starts_after_the_end`. | to-verify | [[Timeline-and-Cuts]] |
 
@@ -36,11 +35,16 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-30 | Tie mpv to the app with a Windows job object, so mpv stops when the app crashes or is killed. | idea |
 | B-31 | Add a `CHANGELOG.md`, or keep old release texts. Now `.github/RELEASE_NOTES.md` holds only the text of the next release. | idea |
 | B-38 | Check the expected size with a high-bitrate 1080p source (for example a Blu-ray rip): `python tools/check_size_estimate.py VIDEO`. B-37 measured only 720p web video (about 750 kbit/s). | idea |
+| B-42 | Export: let the user choose which subtitle tracks to keep (for example only English and English SDH). In 2.3 the export keeps all SubRip tracks ([[ADR-015-Keep-Subtitle-Track-Names]]). | idea |
+| B-43 | ADD SUBTITLE for a video that was cut two times: combine the two cut lists, so the `.srt` of the first original works. | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-44 | Found by the user in the 2.3 test (also in 2.2): an export failed with "Invalid data found when processing input", because a subtitle track had no text after the cuts (empty `.srt`). Fixed: `prepare_subtitles` skips such a track ([[ADR-018-Skip-Empty-Subtitle-Tracks]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
+| B-06 | Confirmed (all 33 tracks of Arcane S01E01 were `und` after the export) and fixed: each subtitle track keeps its language, name and default mark ([[ADR-015-Keep-Subtitle-Track-Names]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
+| B-41 | The export stores its cut list (tag `FAMILY_SAFE_CUTS` and `<output>.fscuts.json`). New `+ ADD SUBTITLE`: puts a corrected `.srt` for the original video into the cut video, retimed, no re-encode ([[ADR-016-Store-Cut-List-In-Export]], [[ADR-017-Add-Subtitle-To-Cut-Video]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | B-39 | Dark quality dropdown: dark field and open list, white text, no white or blue highlight. | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
 | B-40 | OUTPUT: separate FOLDER (CHOOSE FOLDER) and FILE NAME fields, default `<name>-fs.mkv`. Fixed: a typed output path was ignored. | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
 | B-36 | `tests/test_player.py`: raw strings for the Windows paths. The tests now run with no `SyntaxWarning`. | [[2026-12-07-UI-UX-Refresh]] |
