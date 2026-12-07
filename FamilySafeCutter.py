@@ -4568,6 +4568,24 @@ class FamilySafeCutter:
                 retimed_path
             )
 
+            # A track with no text after the cuts gives an
+            # empty .srt. FFmpeg cannot read it and stops the
+            # whole export, so skip the track (B-44, ADR-018).
+            if not self.srt_file_has_cues(
+                retimed_path
+            ):
+
+                self.ui_queue.put(
+                    (
+                        "status",
+                        f"Subtitle {number + 1} "
+                        f"({self.stream_tag(stream, 'language') or 'und'}) "
+                        "has no text after the cuts - skipped"
+                    )
+                )
+
+                continue
+
             if os.path.isfile(
                 retimed_path
             ):
@@ -5241,6 +5259,26 @@ class FamilySafeCutter:
             for line in text.splitlines()
             if "-->" in line
         )
+
+    @classmethod
+    def srt_file_has_cues(cls, path):
+
+        """True if the SRT file exists and has a timing line."""
+
+        try:
+
+            with open(
+                path,
+                "r",
+                encoding="utf-8-sig",
+                errors="replace"
+            ) as file:
+
+                return cls.count_srt_cues(file.read()) > 0
+
+        except OSError:
+
+            return False
 
     @staticmethod
     def normalize_language_code(text):
