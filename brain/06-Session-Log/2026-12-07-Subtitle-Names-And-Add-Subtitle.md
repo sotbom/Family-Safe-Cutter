@@ -1,7 +1,7 @@
 ---
 type: session-log
 date: 2026-12-07
-status: in-progress
+status: done
 tool: Claude Code (local)
 branch: feature/subtitle-names-and-add-srt
 tags: [session]
@@ -28,8 +28,7 @@ Keep the subtitle language and name in the export (B-06), and add a corrected `.
 - [x] Real `add_subtitle_worker` on these two files with a Windows-1252 `.srt` of the uncut part: a 34th track "English (corrected)", default, tag kept, sidecar written. The times are the same as the track from the export.
 - [x] The app window and the ADD SUBTITLE panel open without errors (no screenshot).
 - [x] First user test in the app: the export failed ("Invalid data found when processing input", `subtitle_000_retimed.srt`). Cause and fix: see Problems (B-44). After the fix: `python -m unittest` 183 tests, 180 pass, 3 expected failures. Real `export_video` on the full Arcane S01E01 with the cut 240–2501 s: export OK, 32 of 33 tracks, the empty English track skipped.
-- [ ] [[PROC-005-Manual-Export-Test]] and ADD SUBTITLE in the app by the user, after the fix — result: not yet.
-- [ ] PotPlayer subtitle menu with the new export: not yet (user test).
+- [x] Export, PotPlayer and ADD SUBTITLE in the app by the user, after the fix — result: "All works". Local tag `v2.3` set.
 
 ## Decisions
 - [[ADR-015-Keep-Subtitle-Track-Names]] — keep all tracks, with their names.
@@ -43,5 +42,5 @@ Keep the subtitle language and name in the export (B-06), and add a corrected `.
 - Windows PowerShell 5.1 removes `"` inside native command arguments, and `Set-Content -Encoding utf8` adds a BOM. Use a message file for `git commit -F`, and Python or the Edit tool for file changes.
 
 ## Next
-- User test in the app (export + ADD SUBTITLE + PotPlayer). Then local tag `v2.3`.
+- Done: user test and local tag `v2.3`.
 - Publish the branch and merge the pull request with GitHub Desktop.

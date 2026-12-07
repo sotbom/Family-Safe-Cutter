@@ -10,7 +10,7 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `2.3` (`APP_VERSION` in `FamilySafeCutter.py`) on branch `feature/subtitle-names-and-add-srt`. The local tag `v2.3` comes after the user test. Earlier development versions: `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
+- Version: `2.3` (`APP_VERSION` in `FamilySafeCutter.py`) on branch `feature/subtitle-names-and-add-srt`, local tag `v2.3` (not pushed). Earlier development versions: `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
 - Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
 - Open branch: `feature/subtitle-names-and-add-srt` (B-06, B-41, version 2.3). Not published yet. `feature/output-name-and-dark-dropdown` (version 2.2) is merged (pull request #14).
@@ -38,6 +38,8 @@ tags: [state]
 - [x] `feature/ui-ux-refresh` (version 2.1, 2026-12-07, from source): new icon, input field and BROWSE in the header, cut keys C (yellow mark) / X / V / Esc, quality presets with EXPECTED SIZE. Checked by the user ("All works"). Merged in pull request #13.
 - [x] `feature/output-name-and-dark-dropdown` (version 2.2, 2026-12-07, from source): dark quality dropdown, FOLDER / CHOOSE FOLDER and FILE NAME fields with the `-fs` default. Checked by the user ("All works").
 
+- [x] `feature/subtitle-names-and-add-srt` (version 2.3, 2026-12-07, from source): subtitle tracks keep language and name, cut list stored, + ADD SUBTITLE, B-44 fix. Checked by the user in the app ("All works").
+
 ## 3. Automatic tests
 - Unit tests in `tests/` check the output folder and name (`tests/test_output_path.py`), the quality presets and the expected size (`tests/test_estimate.py`), `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
 - Run them with `python -m unittest -v`. See [[PROC-002-Run-From-Source]] and [[ADR-006-Standard-Library-Unittest]].
@@ -45,7 +47,7 @@ tags: [state]
 - Result on 2026-12-07 (branch `feature/subtitle-names-and-add-srt`): 183 tests, 180 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
-- Version 2.3: subtitle names in the export and ADD SUBTITLE were tested by Claude without the window (real `export_video` and `add_subtitle_worker` on a 60 s part of Arcane S01E01, MKV and MP4). First user test found B-44 (fixed). Not yet tested again by the user in the app and in PotPlayer.
+- Version 2.3: ADD SUBTITLE with an MP4 cut video and with a `.srt` in Windows-1252 was tested by Claude only (without the window), not by the user.
 - Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
 - The new `release.yml` tag filter `v[0-9]+.0` is not tested on GitHub yet (next test: the 3.0 release).
 - CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
@@ -76,7 +78,6 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- User test of version 2.3 (export + PotPlayer subtitle menu + ADD SUBTITLE). Then the local tag `v2.3`.
 - Publish `feature/subtitle-names-and-add-srt` and merge the pull request with GitHub Desktop.
 - Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
