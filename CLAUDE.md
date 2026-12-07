@@ -17,7 +17,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Run from source (Windows): `python FamilySafeCutter.py`
 - Unit tests (any OS, no window, no FFmpeg): `python -m unittest -v` (`tests/`, standard-library `unittest`).
 - Syntax check (any OS): `python -c "import ast;ast.parse(open('FamilySafeCutter.py',encoding='utf-8').read())"`
-- CI: every pull request and push to `main` runs `.github/workflows/build.yml` (unit tests only). The exe is built only for a tag `vX.Y.Z` (`release.yml` → GitHub Release with `FamilySafeCutter-Windows-x64.zip`) or a manual "Run workflow".
+- CI: every pull request and push to `main` runs `.github/workflows/build.yml` (unit tests only). The exe is built only for a major tag `vN.0` (`release.yml` → GitHub Release with `FamilySafeCutter-Windows-x64.zip`) or a manual "Run workflow".
 - Note: the app finds FFmpeg **only** in `assets/` (see `get_assets_dir`, `find_executable`).
   It only looks for `ffmpeg.exe` / `ffprobe.exe`, so the GUI is Windows-only in practice.
 
@@ -35,6 +35,9 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 6. Never commit videos, `build/`, `dist/`, or temporary `.family_safe_*` folders.
 7. The user prefers **complete files or clear, complete diffs** over loose snippets.
 8. Keep the "hacker terminal" UI style (colors at top of file, Cascadia Mono font).
+9. Versions ([[ADR-013-Local-Tags-For-Development-Versions]]): each finished development step raises
+   `APP_VERSION` (2.1, 2.2 …) and gets a **local, lightweight** tag (`git tag v2.1`). Never push these tags.
+   Only a major release (for example 2.6 → `3.0`) gets a pushed tag `vN.0`, which makes the GitHub Release.
 
 ## 4. Code map (short)
 

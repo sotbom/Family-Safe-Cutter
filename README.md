@@ -122,7 +122,7 @@ The last line must show `OK`. Some tests are marked "expected failure": they sho
 
 ### Building the Windows release
 
-Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workflow `.github/workflows/release.yml` builds the exe with PyInstaller and attaches `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
+Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Development versions (2.1, 2.2 …) are tagged only locally. The GitHub Actions workflow `.github/workflows/release.yml` builds the exe with PyInstaller and attaches `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
 
  ## Usage
 

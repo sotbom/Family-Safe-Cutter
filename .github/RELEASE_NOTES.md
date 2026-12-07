@@ -1,17 +1,16 @@
-## Family-Safe-Cutter 2.0
+## Family-Safe-Cutter 3.0
 
-### New
-- **In-app player** (bundled mpv): watch the video with sound and subtitles inside the app.
-  Keys: `Space` play / pause, `D` / `F` one frame back / forward, `C` mark a cut
-  (press once for start, again for end), `Esc` cancel the cut mark, `S` next subtitle track.
-  Cut sections show a red overlay, and the playhead shows on the timeline.
-- **OPEN FOLDER** button: after "EXPORT COMPLETE", it opens Explorer and selects the new file.
+> Draft. Development versions since 2.0 add their changes here. The text is used for the 3.0 release.
 
-### Fixed
-- **MP4 / MOV export** with subtitles or fonts now works (subtitles as `mov_text`, fonts skipped).
-- **CANCEL** now stops FFmpeg and deletes the partial file.
-- The header label shows the correct version.
-- The player closes during an export to free memory, and starts again after it.
+### New in 2.1
+- **New logo and app icon**: a green timeline bar with a red cut.
+- **Input file in the header**: the path field and BROWSE are now in the top row. This gives more space to the player.
+- **New cut keys in the player**:
+  - `C` sets a mark (a yellow line on the timeline). `C` again adds the cut between the two marks.
+  - `X` cuts left of the playhead (to the mark, or to the video start).
+  - `V` cuts right of the playhead (to the mark, or to the video end).
+  - `Esc` cancels a mark, or undoes the last cut.
+- **Quality presets** High, Balanced (default) and Low, with an **expected file size**.
 
 ### Download
 1. Download `FamilySafeCutter-Windows-x64.zip` below.

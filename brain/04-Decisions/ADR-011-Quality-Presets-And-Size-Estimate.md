@@ -15,7 +15,7 @@ The old quality list had "Very High", "High" and "Balanced" (CRF 16, 18, 20). Th
 - Presets in `QUALITY_PRESETS`: High = CRF 18, Balanced = CRF 23, Low = CRF 28. Default: Balanced. The libx264 preset stays `medium`.
 - The OUTPUT panel shows `EXPECTED SIZE // ~N MB (ESTIMATE)`. It updates when the preset, the cuts or the input change.
 - `estimate_output_bytes` (pure) calculates the size: kept duration × (video kbit/s + 320 kbit/s for each audio stream) × 1.01.
-- Video kbit/s = width × height × fps × bits per pixel for the CRF (0.10 / 0.06 / 0.035). It is not more than a part of the source video bitrate (1.0 / 0.7 / 0.45).
+- Video kbit/s = width × height × fps × bits per pixel for the CRF (0.10 / 0.06 / 0.035). It is not more than a part of the source video bitrate: 1.6 / 0.95 / 0.58. A new encode of a compressed source at CRF 18 is bigger than the source. These values are measured with `tools/check_size_estimate.py` on two 720p web episodes (B-37). The estimate was then 2–4 % from the real size.
 - `video_stream_info` reads width, height, fps and bitrate from the ffprobe JSON. Without a value, the estimate uses 1920 × 1080 at 25 fps.
 
 Decided by the user on 2026-12-07 (values and default).

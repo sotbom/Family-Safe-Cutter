@@ -35,13 +35,14 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-29 | Use fewer video encoder threads (for example `-threads:v 4`): export peak memory 1.27 GB → 0.87 GB, a bit slower. Changes the protected export command ([[ADR-001-Keep-V3-Export-Pipeline]]). | idea |
 | B-30 | Tie mpv to the app with a Windows job object, so mpv stops when the app crashes or is killed. | idea |
 | B-31 | Add a `CHANGELOG.md`, or keep old release texts. Now `.github/RELEASE_NOTES.md` holds only the text of the next release. | idea |
-| B-36 | `tests/test_player.py`: use raw strings for the Windows paths at line 263 and 266 (`SyntaxWarning: "\V"` on Python 3.15). | idea |
-| B-37 | Compare the expected size with real exports for each preset. Change `SIZE_BITS_PER_PIXEL` / `SIZE_SOURCE_CAP` if necessary. | idea |
+| B-38 | Check the expected size with a high-bitrate 1080p source (for example a Blu-ray rip): `python tools/check_size_estimate.py VIDEO`. B-37 measured only 720p web video (about 750 kbit/s). | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-36 | `tests/test_player.py`: raw strings for the Windows paths. The tests now run with no `SyntaxWarning`. | [[2026-12-07-UI-UX-Refresh]] |
+| B-37 | `tools/check_size_estimate.py` compares the estimate with real encodes. `SIZE_SOURCE_CAP` changed to 1.6 / 0.95 / 0.58 (measured). Estimate now 2–4 % from the real size on 720p web video. | [[2026-12-07-UI-UX-Refresh]] |
 | B-32 | New logo and `icon.ico` (green timeline bar, red cut). `tools/make_icon.py`. | [[2026-12-07-UI-UX-Refresh]] |
 | B-33 | Input path field and BROWSE in the header. INPUT MEDIA panel removed, panels renumbered 01–04. | [[2026-12-07-UI-UX-Refresh]] |
 | B-34 | Player keys: C = mark (yellow line), C again = cut between the marks, X = cut left to the mark or start, V = cut right to the mark or end, Esc = cancel the mark or undo the last cut. | [[2026-12-07-UI-UX-Refresh]] |

@@ -53,6 +53,7 @@ Start here. Follow the links.
 - [[ADR-010-Cut-Keys-C-Mark-X-V-And-Esc-Undo]]
 - [[ADR-011-Quality-Presets-And-Size-Estimate]]
 - [[ADR-012-Logo-And-Input-In-Header]]
+- [[ADR-013-Local-Tags-For-Development-Versions]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.

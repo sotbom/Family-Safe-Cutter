@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox
 
 # The one place for the version number. The window title and the
 # header label both use it.
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 APP_TITLE = f"FAMILY-SAFE CUTTER - V{APP_VERSION}"
 
 SUPPORTED_VIDEO_TYPES = (
