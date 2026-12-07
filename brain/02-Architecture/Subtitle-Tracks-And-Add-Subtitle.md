@@ -36,7 +36,7 @@ Now `subtitle_metadata_args` adds these output options for each retimed track (N
  "source_duration":2575.04,"cuts":[[10.0,20.0],[35.0,40.0]]}
 ```
 - The export stores it as the global tag `FAMILY_SAFE_CUTS`. For MP4/MOV it also adds `-movflags +use_metadata_tags`. Without this flag the MP4 muxer drops unknown tags.
-- After "EXPORT COMPLETE", the app writes the same text to `<output>.fscuts.json` (the sidecar).
+- After "EXPORT COMPLETE", the app writes the same text to `<output>.fscuts.json` (the sidecar), when the checkbox ALSO SAVE THE CUT LIST FILE is selected (default: selected, since 4.0, [[ADR-022-Optional-Cut-List-File-And-Temp-Preview]]). The value at export start is used (`export_save_cut_list`).
 - `find_cut_record` reads the tag first, then the sidecar.
 - The cuts are the merged cuts (`normalize_cuts`), in seconds of the source video.
 See [[ADR-016-Store-Cut-List-In-Export]].

@@ -14,7 +14,7 @@ The user wants to add a corrected `.srt` to a cut video later. The `.srt` is mad
 ## Decision
 - The cut record is JSON: `app`, `format` (1), `version`, `source` (file name only), `source_duration`, `cuts` (merged, in seconds). ASCII only.
 - The export stores it as the global tag `FAMILY_SAFE_CUTS` (`-metadata`). For MP4/MOV it adds `-movflags +use_metadata_tags`, because the MP4 muxer drops unknown tags without it.
-- After "EXPORT COMPLETE", the app also writes `<output>.fscuts.json` (the sidecar). A write error is not fatal.
+- After "EXPORT COMPLETE", the app also writes `<output>.fscuts.json` (the sidecar). A write error is not fatal. Since 4.0 the user can switch the sidecar off ([[ADR-022-Optional-Cut-List-File-And-Temp-Preview]]); the file tag is always written.
 - Readers use the tag first, then the sidecar (`find_cut_record`).
 - A new `format` number is necessary for a change that old readers cannot read.
 

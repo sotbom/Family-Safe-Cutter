@@ -39,6 +39,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 This program does not send any information to other networked systems.
 It works only with the video and subtitle files that you open, and it writes its output
-files (the new video, `<video>.fscuts.json` and temporary `.family_safe_*` folders)
-next to your videos. It does not write to the Windows registry or to AppData.
+files (the new video, `<video>.fscuts.json` if you select it, and temporary `.family_safe_*` folders
+that are deleted after the export) next to your videos. It does not write to the Windows registry.
+Only when the built-in player does not work, it keeps a preview picture in the Windows temp folder
+(`AppData\Local\Temp\FamilySafeCutter`), which it deletes when it closes.
 The Windows setup writes only the program folder, the shortcuts and the uninstall entry.

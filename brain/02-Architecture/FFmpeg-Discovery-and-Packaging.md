@@ -66,7 +66,7 @@ The text is `.github/RELEASE_NOTES.md` plus the generated list of pull requests.
 ## 5. Windows setup
 - Script: `installer/FamilySafeCutter.iss` ([[ADR-019-Inno-Setup-Installer]]).
 - Install folder: `C:\Program Files\Family-Safe Cutter` (all users). Fixed AppId: do not change it.
-- The uninstaller removes only the installed files. The app writes nothing to its own folder, AppData or the registry.
+- The uninstaller removes only the installed files. The app writes nothing to its own folder or the registry. Only the PNG preview fallback uses `%LOCALAPPDATA%\Temp\FamilySafeCutter`, and the app deletes it when it closes.
 - The files are not signed ([[ADR-020-No-Signing-Now-SignPath-Planned]], `CODE_SIGNING_POLICY.md`).
 
 See [[PROC-003-Make-A-Release]] and [[ADR-002-PyInstaller-Onedir]].
