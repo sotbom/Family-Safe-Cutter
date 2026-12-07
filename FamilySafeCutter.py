@@ -67,6 +67,19 @@ CUT_RECORD_TAG = "FAMILY_SAFE_CUTS"
 CUT_RECORD_FORMAT = 1
 CUT_RECORD_SIDECAR_SUFFIX = ".fscuts.json"
 
+# ADD SUBTITLE (B-41): language codes (ISO 639-2) in the list.
+# The user can also type another 3-letter code.
+SUBTITLE_LANGUAGES = (
+    "eng", "ger", "fre", "spa", "ita", "dut", "por", "pol",
+    "cze", "slo", "hun", "rum", "dan", "swe", "nor", "fin",
+    "gre", "tur", "rus", "ukr", "ara", "heb", "hin", "jpn",
+    "kor", "chi", "und",
+)
+
+# More difference than this between the stored cut list and
+# the real length of the video gives a warning.
+ADD_SUBTITLE_LENGTH_TOLERANCE = 1.0
+
 
 # ============================================================
 # COLORS
@@ -747,6 +760,24 @@ class FamilySafeCutter:
         )
 
         style.configure(
+            "TCheckbutton",
+            background=BG,
+            foreground=TEXT,
+            indicatorbackground="#09110C",
+            indicatorforeground=GREEN,
+        )
+
+        style.map(
+            "TCheckbutton",
+            background=[
+                ("active", BG)
+            ],
+            foreground=[
+                ("active", GREEN)
+            ]
+        )
+
+        style.configure(
             "Horizontal.TProgressbar",
             background=GREEN,
             troughcolor="#142018",
@@ -899,6 +930,16 @@ class FamilySafeCutter:
             header,
             text="BROWSE",
             command=self.choose_input
+        ).pack(
+            side="right",
+            padx=(10, 0)
+        )
+
+        # Add a corrected .srt to a cut video (B-41).
+        ttk.Button(
+            header,
+            text="+ ADD SUBTITLE",
+            command=self.open_add_subtitle_panel
         ).pack(
             side="right",
             padx=(10, 0)
@@ -5144,6 +5185,1049 @@ class FamilySafeCutter:
         return ""
 
     # ========================================================
+    # ADD SUBTITLE (B-41) - PURE HELPERS
+    # ========================================================
+
+    NO_CUT_RECORD_MESSAGE = (
+        "This video has no stored cut list.\n\n"
+        "Only videos exported by Family-Safe-Cutter 2.3 or "
+        "later have it (inside the file, or in the file "
+        "\"<video>.fscuts.json\" next to it).\n\n"
+        "Without the cut list the app cannot move the "
+        "subtitle times."
+    )
+
+    @staticmethod
+    def decode_srt_bytes(data):
+
+        """Decode the bytes of an .srt file.
+
+        Return (text, encoding). Order: UTF-8 with BOM,
+        UTF-16 with BOM, UTF-8, then Windows-1252 (cp1252).
+        """
+
+        if data.startswith(b"\xef\xbb\xbf"):
+
+            return (
+                data[3:].decode("utf-8", errors="replace"),
+                "utf-8-sig"
+            )
+
+        if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+
+            return (
+                data.decode("utf-16", errors="replace"),
+                "utf-16"
+            )
+
+        try:
+
+            return data.decode("utf-8"), "utf-8"
+
+        except UnicodeDecodeError:
+
+            return (
+                data.decode("cp1252", errors="replace"),
+                "cp1252"
+            )
+
+    @staticmethod
+    def count_srt_cues(text):
+
+        """Number of timing lines ("-->") in SRT text."""
+
+        return sum(
+            1
+            for line in text.splitlines()
+            if "-->" in line
+        )
+
+    @staticmethod
+    def normalize_language_code(text):
+
+        """Return a 3-letter language code, or "" if invalid."""
+
+        code = (text or "").strip().lower()
+
+        if len(code) == 3 and code.isascii() and code.isalpha():
+            return code
+
+        return ""
+
+    @staticmethod
+    def default_add_subtitle_output(video_path):
+
+        base, extension = os.path.splitext(video_path)
+
+        return f"{base}-sub{extension}"
+
+    @classmethod
+    def add_subtitle_length_warning(cls, record, video_duration):
+
+        """Text of a warning when the video length does not
+        agree with the stored cut list. "" when it agrees.
+        """
+
+        if video_duration <= 0:
+            return ""
+
+        expected = cls.cut_timeline(
+            record
+        ).calculate_output_duration()
+
+        if abs(expected - video_duration) <= (
+            ADD_SUBTITLE_LENGTH_TOLERANCE
+        ):
+            return ""
+
+        return (
+            "The video is "
+            f"{cls.format_duration_short(video_duration)} long, "
+            "but its cut list gives "
+            f"{cls.format_duration_short(expected)}. "
+            "Maybe the video was changed after the export. "
+            "Check the subtitle timing."
+        )
+
+    @classmethod
+    def build_add_subtitle_command(
+        cls,
+        ffmpeg,
+        video_path,
+        srt_path,
+        output_path,
+        existing_subtitles,
+        language,
+        title,
+        default=False,
+        mp4_family=False
+    ):
+
+        """FFmpeg command that copies all streams of the video
+        (no re-encode) and adds one subtitle track at the end.
+        """
+
+        new_index = existing_subtitles
+
+        command = [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+
+            # All inputs first.
+            "-i",
+            video_path,
+            "-i",
+            srt_path,
+
+            "-map",
+            "0",
+            "-map",
+            "1:0",
+
+            "-c",
+            "copy",
+
+            f"-c:s:{new_index}",
+            "mov_text" if mp4_family else "srt"
+        ]
+
+        # Only one track can be the default track.
+        if default:
+
+            for index in range(existing_subtitles):
+
+                command.extend(
+                    [
+                        f"-disposition:s:{index}",
+                        "-default"
+                    ]
+                )
+
+        command.extend(
+            cls.subtitle_track_args(
+                new_index,
+                language,
+                title,
+                default=default,
+                mp4_family=mp4_family
+            )
+        )
+
+        command.extend(
+            [
+                "-map_metadata",
+                "0"
+            ]
+        )
+
+        # Keep the FAMILY_SAFE_CUTS tag in MP4/MOV.
+        if mp4_family:
+
+            command.extend(
+                [
+                    "-movflags",
+                    "+use_metadata_tags"
+                ]
+            )
+
+        command.append(
+            output_path
+        )
+
+        return command
+
+    # ========================================================
+    # ADD SUBTITLE (B-41) - PANEL
+    # ========================================================
+
+    def open_add_subtitle_panel(self):
+
+        if (
+            self.add_sub_window is not None
+            and self.add_sub_window.winfo_exists()
+        ):
+
+            self.add_sub_window.deiconify()
+            self.add_sub_window.lift()
+
+            return
+
+        window = tk.Toplevel(
+            self.root
+        )
+
+        window.title(
+            "ADD SUBTITLE"
+        )
+
+        window.configure(
+            background=BG
+        )
+
+        window.transient(
+            self.root
+        )
+
+        window.resizable(
+            True,
+            False
+        )
+
+        window.minsize(
+            640,
+            0
+        )
+
+        self.add_sub_window = window
+
+        start_video = ""
+
+        if (
+            self.last_output_file
+            and os.path.isfile(self.last_output_file)
+        ):
+
+            start_video = self.last_output_file
+
+        self.add_sub_video_var = tk.StringVar(
+            value=start_video
+        )
+
+        self.add_sub_srt_var = tk.StringVar()
+
+        self.add_sub_language_var = tk.StringVar(
+            value="eng"
+        )
+
+        self.add_sub_title_var = tk.StringVar(
+            value="English (corrected)"
+        )
+
+        self.add_sub_default_var = tk.BooleanVar(
+            value=True
+        )
+
+        self.add_sub_output_var = tk.StringVar(
+            value=(
+                self.default_add_subtitle_output(start_video)
+                if start_video
+                else ""
+            )
+        )
+
+        self.add_sub_status_var = tk.StringVar(
+            value="READY // CHOOSE A CUT VIDEO AND AN .SRT"
+        )
+
+        frame = ttk.Frame(
+            window,
+            padding=16
+        )
+
+        frame.pack(
+            fill="both",
+            expand=True
+        )
+
+        frame.columnconfigure(
+            1,
+            weight=1
+        )
+
+        ttk.Label(
+            frame,
+            text="ADD SUBTITLE",
+            foreground=GREEN,
+            font=("Cascadia Mono", 13, "bold")
+        ).grid(
+            row=0,
+            column=0,
+            columnspan=3,
+            sticky="w"
+        )
+
+        ttk.Label(
+            frame,
+            text=(
+                "Adds a corrected .srt, made for the ORIGINAL "
+                "video, to a video that this app cut. The app "
+                "moves the subtitle times to match the cuts. "
+                "Video and audio are copied (no re-encode). "
+                "The other tracks stay."
+            ),
+            style="Dim.TLabel",
+            wraplength=600,
+            justify="left"
+        ).grid(
+            row=1,
+            column=0,
+            columnspan=3,
+            sticky="w",
+            pady=(4, 12)
+        )
+
+        def file_row(row, label, variable, command):
+
+            ttk.Label(
+                frame,
+                text=label,
+                foreground=TEXT_DIM,
+                width=12
+            ).grid(
+                row=row,
+                column=0,
+                sticky="w",
+                pady=4
+            )
+
+            ttk.Entry(
+                frame,
+                textvariable=variable
+            ).grid(
+                row=row,
+                column=1,
+                sticky="ew",
+                pady=4
+            )
+
+            ttk.Button(
+                frame,
+                text="BROWSE",
+                command=command
+            ).grid(
+                row=row,
+                column=2,
+                sticky="ew",
+                padx=(10, 0),
+                pady=4
+            )
+
+        file_row(
+            2,
+            "CUT VIDEO",
+            self.add_sub_video_var,
+            self.choose_add_subtitle_video
+        )
+
+        file_row(
+            3,
+            "SRT FILE",
+            self.add_sub_srt_var,
+            self.choose_add_subtitle_srt
+        )
+
+        track_row = ttk.Frame(
+            frame
+        )
+
+        track_row.grid(
+            row=4,
+            column=0,
+            columnspan=3,
+            sticky="ew",
+            pady=4
+        )
+
+        ttk.Label(
+            track_row,
+            text="LANGUAGE",
+            foreground=TEXT_DIM,
+            width=12
+        ).pack(
+            side="left"
+        )
+
+        ttk.Combobox(
+            track_row,
+            textvariable=self.add_sub_language_var,
+            values=list(SUBTITLE_LANGUAGES),
+            width=6
+        ).pack(
+            side="left"
+        )
+
+        ttk.Label(
+            track_row,
+            text="TRACK NAME",
+            foreground=TEXT_DIM
+        ).pack(
+            side="left",
+            padx=(16, 8)
+        )
+
+        ttk.Entry(
+            track_row,
+            textvariable=self.add_sub_title_var
+        ).pack(
+            side="left",
+            fill="x",
+            expand=True
+        )
+
+        ttk.Checkbutton(
+            frame,
+            text="MAKE THIS THE DEFAULT SUBTITLE TRACK",
+            variable=self.add_sub_default_var
+        ).grid(
+            row=5,
+            column=1,
+            columnspan=2,
+            sticky="w",
+            pady=4
+        )
+
+        file_row(
+            6,
+            "SAVE AS",
+            self.add_sub_output_var,
+            self.choose_add_subtitle_output
+        )
+
+        ttk.Label(
+            frame,
+            textvariable=self.add_sub_status_var,
+            foreground=GREEN_DIM,
+            font=("Cascadia Mono", 9)
+        ).grid(
+            row=7,
+            column=0,
+            columnspan=3,
+            sticky="w",
+            pady=(12, 8)
+        )
+
+        buttons = ttk.Frame(
+            frame
+        )
+
+        buttons.grid(
+            row=8,
+            column=0,
+            columnspan=3,
+            sticky="e"
+        )
+
+        ttk.Button(
+            buttons,
+            text="CLOSE",
+            command=window.destroy
+        ).pack(
+            side="right",
+            padx=(10, 0)
+        )
+
+        self.add_sub_button = ttk.Button(
+            buttons,
+            text=">> ADD SUBTITLE",
+            command=self.start_add_subtitle,
+            style="Export.TButton"
+        )
+
+        self.add_sub_button.pack(
+            side="right"
+        )
+
+        if (
+            self.add_sub_worker is not None
+            and self.add_sub_worker.is_alive()
+        ):
+
+            self.add_sub_button.configure(
+                state="disabled"
+            )
+
+    def choose_add_subtitle_video(self):
+
+        path = filedialog.askopenfilename(
+            parent=self.add_sub_window,
+            title="Choose the video that this app cut",
+            filetypes=[
+                ("Video files", "*.mkv *.mp4 *.mov"),
+                ("All files", "*.*")
+            ]
+        )
+
+        if not path:
+            return
+
+        path = os.path.normpath(path)
+
+        self.add_sub_video_var.set(path)
+
+        self.add_sub_output_var.set(
+            self.default_add_subtitle_output(path)
+        )
+
+    def choose_add_subtitle_srt(self):
+
+        path = filedialog.askopenfilename(
+            parent=self.add_sub_window,
+            title="Choose the .srt for the ORIGINAL video",
+            filetypes=[
+                ("SubRip subtitles", "*.srt"),
+                ("All files", "*.*")
+            ]
+        )
+
+        if path:
+
+            self.add_sub_srt_var.set(
+                os.path.normpath(path)
+            )
+
+    def choose_add_subtitle_output(self):
+
+        video = self.add_sub_video_var.get().strip()
+
+        extension = os.path.splitext(video)[1] or ".mkv"
+
+        current = self.add_sub_output_var.get().strip()
+
+        path = filedialog.asksaveasfilename(
+            parent=self.add_sub_window,
+            title="Save the video with the new subtitle as",
+            defaultextension=extension,
+            initialdir=(
+                os.path.dirname(current) if current else None
+            ),
+            initialfile=(
+                os.path.basename(current) if current else None
+            ),
+            filetypes=[
+                (extension.upper().lstrip(".") + " video",
+                 "*" + extension)
+            ]
+        )
+
+        if path:
+
+            self.add_sub_output_var.set(
+                os.path.normpath(path)
+            )
+
+    def start_add_subtitle(self):
+
+        if (
+            self.add_sub_worker is not None
+            and self.add_sub_worker.is_alive()
+        ):
+            return
+
+        parent = self.add_sub_window
+
+        video = self.add_sub_video_var.get().strip().strip('"')
+        srt = self.add_sub_srt_var.get().strip().strip('"')
+        output = self.add_sub_output_var.get().strip().strip('"')
+
+        language = self.normalize_language_code(
+            self.add_sub_language_var.get()
+        )
+
+        problem = ""
+
+        if not os.path.isfile(video):
+
+            problem = "Choose the cut video (the file does not exist)."
+
+        elif not os.path.isfile(srt):
+
+            problem = "Choose the .srt file (the file does not exist)."
+
+        elif not language:
+
+            problem = (
+                "LANGUAGE must be a 3-letter code, "
+                "for example eng, ger or fre."
+            )
+
+        elif not output:
+
+            problem = "Type a name in SAVE AS."
+
+        elif (
+            os.path.normcase(os.path.abspath(output))
+            == os.path.normcase(os.path.abspath(video))
+        ):
+
+            problem = (
+                "SAVE AS must be a new file. The app does not "
+                "change the cut video itself."
+            )
+
+        elif (
+            os.path.splitext(output)[1].lower()
+            != os.path.splitext(video)[1].lower()
+        ):
+
+            problem = (
+                "SAVE AS must have the same file type as the "
+                f"video ({os.path.splitext(video)[1]})."
+            )
+
+        elif not os.path.isdir(
+            os.path.dirname(os.path.abspath(output))
+        ):
+
+            problem = "The SAVE AS folder does not exist."
+
+        if problem:
+
+            messagebox.showerror(
+                "ADD SUBTITLE",
+                problem,
+                parent=parent
+            )
+
+            return
+
+        if os.path.exists(output):
+
+            if not messagebox.askyesno(
+                "OVERWRITE?",
+                "The SAVE AS file already exists.\n\n"
+                "Replace it?",
+                parent=parent
+            ):
+                return
+
+        job = {
+            "video": video,
+            "srt": srt,
+            "output": output,
+            "language": language,
+            "title": self.add_sub_title_var.get().strip(),
+            "default": bool(self.add_sub_default_var.get()),
+            "mp4_family": self.is_mp4_family_output(output)
+        }
+
+        self.add_sub_button.configure(
+            state="disabled"
+        )
+
+        self.add_sub_status_var.set(
+            "WORKING..."
+        )
+
+        self.add_sub_worker = threading.Thread(
+            target=self.add_subtitle_worker,
+            args=(job,),
+            daemon=True
+        )
+
+        self.add_sub_worker.start()
+
+    # ========================================================
+    # ADD SUBTITLE (B-41) - WORKER THREAD
+    #
+    # No Tk calls here. Messages go through self.ui_queue.
+    # ========================================================
+
+    def probe_file(self, ffprobe, path):
+
+        result = subprocess.run(
+            [
+                ffprobe,
+                "-v",
+                "error",
+                "-print_format",
+                "json",
+                "-show_format",
+                "-show_streams",
+                path
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            **self.subprocess_kwargs()
+        )
+
+        if result.returncode != 0:
+
+            raise RuntimeError(
+                "Could not read the video.\n\n"
+                + (result.stderr.strip() or "ffprobe failed.")
+            )
+
+        return json.loads(
+            result.stdout
+        )
+
+    def run_ffmpeg_quiet(self, command, error_title):
+
+        result = subprocess.run(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            **self.subprocess_kwargs()
+        )
+
+        if result.returncode != 0:
+
+            lines = result.stderr.strip().splitlines()
+
+            raise RuntimeError(
+                f"{error_title}\n\n"
+                + (
+                    "\n".join(lines[-12:])
+                    or f"FFmpeg exit code {result.returncode}."
+                )
+            )
+
+    def add_subtitle_worker(self, job):
+
+        def status(text):
+
+            self.ui_queue.put(
+                ("add_sub_status", text)
+            )
+
+        output = job["output"]
+        temp_dir = None
+        output_started = False
+
+        try:
+
+            ffmpeg = self.find_ffmpeg()
+            ffprobe = self.find_ffprobe()
+
+            if not ffmpeg or not ffprobe:
+
+                raise RuntimeError(
+                    "Both ffmpeg.exe and ffprobe.exe "
+                    "are required."
+                )
+
+            # 1. Cut list: file tag first, then sidecar.
+            status("READING THE CUT LIST...")
+
+            info = self.probe_file(
+                ffprobe,
+                job["video"]
+            )
+
+            format_info = info.get("format", {})
+
+            sidecar_text = None
+            sidecar = self.sidecar_path(job["video"])
+
+            if os.path.isfile(sidecar):
+
+                with open(
+                    sidecar,
+                    "r",
+                    encoding="utf-8-sig",
+                    errors="replace"
+                ) as file:
+
+                    sidecar_text = file.read()
+
+            record, origin = self.find_cut_record(
+                format_info.get("tags"),
+                sidecar_text
+            )
+
+            if not record:
+
+                raise RuntimeError(
+                    self.NO_CUT_RECORD_MESSAGE
+                )
+
+            try:
+
+                video_duration = float(
+                    format_info.get("duration") or 0
+                )
+
+            except ValueError:
+
+                video_duration = 0.0
+
+            warning = self.add_subtitle_length_warning(
+                record,
+                video_duration
+            )
+
+            existing_subtitles = sum(
+                1
+                for stream in info.get("streams", [])
+                if stream.get("codec_type") == "subtitle"
+            )
+
+            temp_dir = tempfile.mkdtemp(
+                prefix=".family_safe_addsub_",
+                dir=os.path.dirname(os.path.abspath(output))
+            )
+
+            # 2. Read the .srt (any common encoding) and
+            #    let FFmpeg clean it, as in the export.
+            status("PREPARING THE SUBTITLE...")
+
+            with open(job["srt"], "rb") as file:
+
+                text, encoding = self.decode_srt_bytes(
+                    file.read()
+                )
+
+            utf8_path = os.path.join(temp_dir, "input.srt")
+            clean_path = os.path.join(temp_dir, "clean.srt")
+            retimed_path = os.path.join(temp_dir, "retimed.srt")
+
+            with open(
+                utf8_path,
+                "w",
+                encoding="utf-8",
+                newline=""
+            ) as file:
+
+                file.write(text)
+
+            self.run_ffmpeg_quiet(
+                [
+                    ffmpeg,
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-i",
+                    utf8_path,
+                    "-c:s",
+                    "srt",
+                    clean_path
+                ],
+                "FFmpeg could not read the .srt file."
+            )
+
+            # 3. Retime with the export code (not changed).
+            self.cut_timeline(
+                record
+            ).retime_srt(
+                clean_path,
+                retimed_path
+            )
+
+            with open(
+                retimed_path,
+                "r",
+                encoding="utf-8"
+            ) as file:
+
+                cues = self.count_srt_cues(
+                    file.read()
+                )
+
+            if cues == 0:
+
+                raise RuntimeError(
+                    "No subtitle line is left after the cuts.\n\n"
+                    "Is this .srt for the ORIGINAL (uncut) video?"
+                )
+
+            # 4. Copy all streams and add the new track.
+            status(
+                f"ADDING SUBTITLE TRACK ({cues} LINES)..."
+            )
+
+            command = self.build_add_subtitle_command(
+                ffmpeg,
+                job["video"],
+                retimed_path,
+                output,
+                existing_subtitles,
+                job["language"],
+                job["title"],
+                default=job["default"],
+                mp4_family=job["mp4_family"]
+            )
+
+            output_started = True
+
+            self.run_ffmpeg_quiet(
+                command,
+                "FFmpeg could not add the subtitle."
+            )
+
+            if not os.path.isfile(output):
+
+                raise RuntimeError(
+                    "FFmpeg completed but the new file "
+                    "was not found."
+                )
+
+            # The new file gets the cut list too.
+            self.write_cut_sidecar(
+                output,
+                self.cut_record_to_json(record)
+            )
+
+            self.ui_queue.put(
+                (
+                    "add_sub_done",
+                    {
+                        "output": output,
+                        "cues": cues,
+                        "encoding": encoding,
+                        "origin": origin,
+                        "warning": warning
+                    }
+                )
+            )
+
+        except Exception as exc:
+
+            if output_started and os.path.isfile(output):
+
+                try:
+
+                    os.remove(output)
+
+                except OSError:
+
+                    pass
+
+            self.ui_queue.put(
+                ("add_sub_error", str(exc))
+            )
+
+        finally:
+
+            if temp_dir:
+
+                shutil.rmtree(
+                    temp_dir,
+                    ignore_errors=True
+                )
+
+    def on_add_subtitle_message(self, message_type, value):
+
+        """UI thread: show a message of the ADD SUBTITLE worker."""
+
+        panel_open = (
+            self.add_sub_window is not None
+            and self.add_sub_window.winfo_exists()
+        )
+
+        parent = self.add_sub_window if panel_open else self.root
+
+        if message_type == "add_sub_status":
+
+            if panel_open:
+                self.add_sub_status_var.set(value)
+
+            return
+
+        if panel_open:
+
+            self.add_sub_button.configure(
+                state="normal"
+            )
+
+        if message_type == "add_sub_error":
+
+            if panel_open:
+
+                self.add_sub_status_var.set(
+                    "ERROR // SUBTITLE NOT ADDED"
+                )
+
+            messagebox.showerror(
+                "ADD SUBTITLE",
+                value,
+                parent=parent
+            )
+
+            return
+
+        # add_sub_done
+        self.last_output_file = value["output"]
+
+        self.open_folder_button.configure(
+            state="normal"
+        )
+
+        if panel_open:
+
+            self.add_sub_status_var.set(
+                "DONE // SUBTITLE TRACK ADDED"
+            )
+
+        text = (
+            "New file with the added subtitle track:\n\n"
+            f"{value['output']}\n\n"
+            f"Subtitle lines after the cuts: {value['cues']}\n"
+            f"SRT text encoding: {value['encoding']}\n"
+            "Cut list from: "
+            + (
+                "the video file"
+                if value["origin"] == "tag"
+                else "the .fscuts.json file"
+            )
+        )
+
+        if value["warning"]:
+
+            messagebox.showwarning(
+                "ADD SUBTITLE",
+                text + "\n\nWARNING: " + value["warning"],
+                parent=parent
+            )
+
+        else:
+
+            messagebox.showinfo(
+                "ADD SUBTITLE",
+                text,
+                parent=parent
+            )
+
+    # ========================================================
     # START EXPORT
     # ========================================================
 
@@ -6175,6 +7259,17 @@ class FamilySafeCutter:
                 # --------------------------------------------
                 # PLAYER (B-27)
                 # --------------------------------------------
+
+                elif message_type in (
+                    "add_sub_status",
+                    "add_sub_done",
+                    "add_sub_error"
+                ):
+
+                    self.on_add_subtitle_message(
+                        message_type,
+                        value
+                    )
 
                 elif message_type == "player_ready":
 
