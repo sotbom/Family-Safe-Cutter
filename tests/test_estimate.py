@@ -70,7 +70,17 @@ class EstimateOutputBytesTests(unittest.TestCase):
         free = estimate(60, 18, 0, 1920, 1080, 25)
         capped = estimate(60, 18, 0, 1920, 1080, 25, source_video_kbps=1000)
         self.assertLess(capped, free)
-        self.assertAlmostEqual(capped, 1000 * 1000 / 8 * 60 * 1.01, delta=2)
+        # High (CRF 18) re-encodes to about 1.6 x the source (B-37).
+        self.assertAlmostEqual(capped, 1600 * 1000 / 8 * 60 * 1.01, delta=2)
+
+    def test_measured_720p_web_source(self):
+        # B-37: Arcane E01, 1280x544, 24 fps, source video 753 kbit/s.
+        # Real video bitrates: High 1172, Balanced 701, Low 421 kbit/s.
+        # The estimate must be within 15 % of these.
+        for crf, real_kbps in ((18, 1172), (23, 701), (28, 421)):
+            with self.subTest(crf=crf):
+                kbps = estimate(1000, crf, 0, 1280, 544, 24, 753) * 8 / 1e6 / 1.01
+                self.assertLess(abs(kbps - real_kbps) / real_kbps, 0.15)
 
     def test_missing_values_use_1080p_25fps(self):
         self.assertEqual(

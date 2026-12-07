@@ -41,6 +41,11 @@ DEFAULT_QUALITY = "Balanced"
 # EXPECTED SIZE: estimated video bits per pixel for each CRF
 # (libx264, preset medium), and the largest part of the
 # source video bitrate that the new video can use.
+# A new encode of an already compressed source is bigger at
+# CRF 18 than the source. Measured with
+# tools/check_size_estimate.py on 720p web video (B-37):
+# CRF 18 = 1.56-1.66 x, CRF 23 = 0.93-1.0 x,
+# CRF 28 = 0.56-0.61 x the source video bitrate.
 SIZE_BITS_PER_PIXEL = {
     18: 0.10,
     23: 0.06,
@@ -48,9 +53,9 @@ SIZE_BITS_PER_PIXEL = {
 }
 
 SIZE_SOURCE_CAP = {
-    18: 1.0,
-    23: 0.7,
-    28: 0.45
+    18: 1.6,
+    23: 0.95,
+    28: 0.58
 }
 
 # The export encodes each audio stream as AAC 320 kbit/s.
@@ -4029,7 +4034,7 @@ class FamilySafeCutter:
             video_kbps = min(
                 video_kbps,
                 source_video_kbps
-                * SIZE_SOURCE_CAP.get(crf, 0.7)
+                * SIZE_SOURCE_CAP.get(crf, 0.95)
             )
 
         audio_kbps = EXPORT_AUDIO_KBPS * max(0, audio_streams)
