@@ -1,7 +1,7 @@
 ---
 type: session-log
 date: 2026-12-07
-status: in-progress
+status: done
 tool: Claude Code (local)
 branch: feature/ui-ux-refresh
 tags: [session]
@@ -30,7 +30,7 @@ Make four UI/UX changes: new logo, input field in the header, new cut keys, qual
 - [x] The user checked the first key version: problem found (see Changes). Fixed.
 - [x] The user checked the second key version: no visible mark, and X / V went to the video start / end. Fixed in the third version.
 - [x] Start test: the yellow mark line draws at the mark and goes away when the mark is cleared.
-- [ ] The user checks the third key version and the size label. Result:
+- [x] The user checked the third key version, the icon, the header and the size label. Result: "All works".
 - [ ] [[PROC-005-Manual-Export-Test]] with each preset, and compare the real size with the estimate. Result:
 
 ## Decisions

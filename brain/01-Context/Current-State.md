@@ -41,8 +41,10 @@ tags: [state]
 - Run them with `python -m unittest -v`. See [[PROC-002-Run-From-Source]] and [[ADR-006-Standard-Library-Unittest]].
 - Result on 2026-12-07 (branch `feature/ui-ux-refresh`): 124 tests, 121 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
+- [x] `feature/ui-ux-refresh` (2026-12-07, from source): new icon, input field and BROWSE in the header, cut keys C (yellow mark) / X / V / Esc, quality presets with EXPECTED SIZE. Checked by the user ("All works").
+
 ## 4. Not yet verified
-- `feature/ui-ux-refresh`: the user did not check the GUI yet (icon, header, keys C / X / V / Esc (third version, with the yellow mark line), EXPECTED SIZE label). No export with the new presets yet. The real size is not compared with the estimate.
+- `feature/ui-ux-refresh`: no export with the new presets yet. The real size is not compared with the estimate (B-37).
 - CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
 - OPEN FOLDER (B-11): the Explorer window was not opened in an automatic test. The user does this test.
 - Player (B-27): mpv closes during an export and starts again after it. Tested with a cancelled export, not with a full successful export (the PC had too little free memory).
@@ -68,6 +70,6 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- Test `feature/ui-ux-refresh` from source, then publish the branch and merge the pull request with GitHub Desktop.
+- Publish `feature/ui-ux-refresh` and merge the pull request with GitHub Desktop.
 - Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
