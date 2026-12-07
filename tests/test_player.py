@@ -288,10 +288,10 @@ class ResumeCommandTests(unittest.TestCase):
 
     def test_loads_paused_at_position(self):
         command = FamilySafeCutter.build_resume_command(
-            "C:\Videos\film.mkv", 12.32
+            r"C:\Videos\film.mkv", 12.32
         )
         self.assertEqual(command["name"], "loadfile")
-        self.assertEqual(command["url"], "C:\Videos\film.mkv")
+        self.assertEqual(command["url"], r"C:\Videos\film.mkv")
         self.assertEqual(command["flags"], "replace")
         self.assertEqual(command["options"], "start=12.320000,pause=yes")
 
