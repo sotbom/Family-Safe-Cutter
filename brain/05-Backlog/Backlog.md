@@ -7,7 +7,7 @@ tags: [backlog]
 
 # Backlog
 
-Status values: `idea`, `to-verify` (possible defect, found by code reading, not tested), `ready`, `done`.
+Status values: `idea`, `to-verify` (possible defect, found by code reading, not tested), `ready`, `on-hold` (the user stopped it for now), `done`.
 When an item is done, move it to the "Done" table and write the session log link.
 
 ## 1. Possible defects (found by code reading on 2026-12-06)
@@ -36,7 +36,7 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-42 | Export: let the user choose which subtitle tracks to keep (for example only English and English SDH). In 2.3 the export keeps all SubRip tracks ([[ADR-015-Keep-Subtitle-Track-Names]]). | idea |
 | B-43 | ADD SUBTITLE for a video that was cut two times: combine the two cut lists, so the `.srt` of the first original works. | idea |
 | B-45 | Build the PyInstaller bootloader from source in `build.yml` (fewer antivirus false alarms than the prebuilt bootloader). See [[ADR-020-No-Signing-Now-SignPath-Planned]]. | idea |
-| B-46 | Code signing with SignPath Foundation: the user applies; after approval, add the signing step to `build.yml` (the user adds the secrets). See [[ADR-020-No-Signing-Now-SignPath-Planned]]. | idea |
+| B-46 | Code signing with SignPath Foundation: the user applies; after approval, add the signing step to `build.yml` (the user adds the secrets). See [[ADR-020-No-Signing-Now-SignPath-Planned]]. On hold: the user decided on 2026-12-07 to ignore SignPath for now. | on-hold |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done

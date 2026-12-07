@@ -10,13 +10,13 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `4.0` on branch `release/4.0`. The release starts when the user pushes the tag `v4.0` ([[PROC-003-Make-A-Release]]). Development versions before it: `v3.3` (pull request #18), `v3.1` (pull request #17), local tags only.
-- The tag `v3.2` is on GitHub (annotated, on the merge commit of pull request #17, `APP_VERSION` 3.1). It did not start a release (filter `v[0-9]+.0`). So the next development version was `3.3`, not `3.2`. Development versions before it: `v2.3` (pull request #15), `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
-- Last release: `v3.0` (2026-12-07), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v3.0 . The user merged `release/3.0` (pull request #16) and pushed the tag `v3.0` from `main`. The release run passed. This was the first run of the tag filter `v[0-9]+.0`.
-- Release before it: `v2.0` (2026-12-06). Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
+- Version: `4.0` (`APP_VERSION`) on `main`. Development versions before it: `v3.3` (pull request #18), `v3.1` (pull request #17), local tags only. The next development version is `4.1` (local tag only, [[ADR-013-Local-Tags-For-Development-Versions]]).
+- The tag `v3.2` is on GitHub (annotated, on the merge commit of pull request #17, `APP_VERSION` 3.1). It did not start a release (filter `v[0-9]+.0`). So the next development version was `3.3`, not `3.2`.
+- Last release: `v4.0` (2026-12-07), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v4.0 . The user merged `release/4.0` (pull request #19) and pushed the tag `v4.0` from `main`. The release has `FamilySafeCutter-Setup-x64.exe` and `FamilySafeCutter-Windows-x64.zip` (first release with the setup, checked by Claude on GitHub).
+- Releases before it: `v3.0` (2026-12-07, pull request #16, first run of the tag filter `v[0-9]+.0`), `v2.0` (2026-12-06). Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `release/4.0` (version 4.0, release notes final). Not published yet. `feature/export-dialog-and-buttons` (version 3.3) is merged (pull request #18).
-- Next release: `v4.0`. It will have the Windows setup `FamilySafeCutter-Setup-x64.exe` next to the zip ([[ADR-019-Inno-Setup-Installer]]).
+- Open branch: `docs/release-4-0-result` (this note only). `release/4.0` is merged (pull request #19).
+- Code signing: none. The user sent the files to the Microsoft false-positive portal on 2026-12-07. SignPath Foundation is on hold (the user decided) ([[ADR-020-No-Signing-Now-SignPath-Planned]]).
 - Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `vN.0` or a manual **Run workflow**. A tag `vN.0` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
 - Release plan: each development step gets the next version (2.1, 2.2 …) and a local tag only. The last development version becomes 3.0, the next GitHub Release ([[ADR-013-Local-Tags-For-Development-Versions]]).
 
@@ -53,7 +53,8 @@ tags: [state]
 - Result on 2026-12-07 (branch `feature/subtitle-names-and-add-srt`): 183 tests, 180 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
-- Version 4.0 changes (cut list checkbox, (i) help, preview folder): tested by Claude in the real app with a generated video (box on and off, help box, preview in temp). Not tested by the user. Test them in the v4.0 release.
+- Version 4.0 changes (cut list checkbox, (i) help, preview folder): tested by Claude in the real app with a generated video. After the release the user said "everything good now"; a separate test of each item was not reported.
+- The result of the Microsoft false-positive submission (Defender) is not known yet.
 - The files are not signed. SmartScreen still shows a warning ([[ADR-020-No-Signing-Now-SignPath-Planned]]).
 - Version 2.3: ADD SUBTITLE with an MP4 cut video and with a `.srt` in Windows-1252 was tested by Claude only (without the window), not by the user.
 - Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
@@ -64,6 +65,7 @@ tags: [state]
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
+| 2026-12-07 | Release `v4.0` published (setup + zip). The user sent the files to Microsoft as a false positive. SignPath on hold. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | 2026-12-07 | Version 4.0 prepared (`release/4.0`): checkbox for the cut list file with an (i) help mark; PNG preview moved to `%LOCALAPPDATA%\Temp\FamilySafeCutter` (B-04 done); release notes for 3.1, 3.3 and 4.0. The user tested 3.3: all works. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | 2026-12-07 | Version 3.3: one EXPORT / CANCEL button (gray, green, red); EXPORT COMPLETE window with the facts of the new video and OPEN IN FOLDER (OPEN FOLDER and CANCEL buttons removed); click a cut = highlight on the timeline + player to the cut start. The user tested the Windows setup: all works. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | 2026-12-07 | Version 3.1: Windows setup (Inno Setup) with Start menu shortcut, entry in Settings → Apps and uninstaller (B-20). `build.yml` makes it, `release.yml` publishes it with the zip. PyInstaller `--noupx`. No code signing now; SignPath Foundation planned. | [[2026-12-07-Windows-Setup]] |
@@ -87,7 +89,5 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- Publish `release/4.0`, merge the pull request, then make and push the tag `v4.0` on `main` with GitHub Desktop ([[PROC-003-Make-A-Release]] B).
-- Check the release run: the release must have `FamilySafeCutter-Setup-x64.exe` and `FamilySafeCutter-Windows-x64.zip` (first release with the setup).
-- The user applies to SignPath Foundation (B-46) and sends the exe and setup to the Microsoft false-positive portal.
-- Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
+- Check later if Defender and SmartScreen still warn for the v4.0 files (result of the Microsoft submission).
+- Later: verify defect B-05 (Tk call from a worker thread). SignPath (B-46) only when the user asks.

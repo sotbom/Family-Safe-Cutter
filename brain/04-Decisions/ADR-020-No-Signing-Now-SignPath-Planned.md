@@ -21,6 +21,8 @@ Decided by the user on 2026-12-07:
 3. The user applies to the **SignPath Foundation** (https://signpath.org/). `CODE_SIGNING_POLICY.md` is the policy page for the application.
 4. Claude does not handle keys or tokens. When SignPath approves, the user adds the GitHub Actions secrets, and a new task adds the signing step to `build.yml` (Backlog B-46).
 
+Update 2026-12-07: the user sent the files to the Microsoft portal (step 2 done). The user decided to ignore SignPath for now (step 3 on hold, Backlog B-46 `on-hold`).
+
 ## Consequences
 - No cost.
 - Users still see the warning until the files are signed and get reputation.
