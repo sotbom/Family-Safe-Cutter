@@ -721,6 +721,40 @@ class FamilySafeCutter:
             fill="x"
         )
 
+        # Logo: the same mark as icon.ico (tools/make_icon.py).
+        # A green timeline bar with a red cut in the middle.
+        logo = tk.Canvas(
+            header,
+            width=46,
+            height=26,
+            background=BG,
+            highlightthickness=0,
+            borderwidth=0
+        )
+
+        logo.create_rectangle(
+            2, 9, 15, 17,
+            fill=GREEN,
+            outline=""
+        )
+
+        logo.create_rectangle(
+            19, 3, 28, 23,
+            fill=RED,
+            outline=""
+        )
+
+        logo.create_rectangle(
+            32, 9, 45, 17,
+            fill=GREEN,
+            outline=""
+        )
+
+        logo.pack(
+            side="left",
+            padx=(0, 12)
+        )
+
         ttk.Label(
             header,
             text="FAMILY-SAFE CUTTER",
@@ -737,6 +771,28 @@ class FamilySafeCutter:
             side="left",
             padx=(5, 0),
             pady=(7, 0)
+        )
+
+        # Input media: path field and BROWSE in the header row.
+        ttk.Button(
+            header,
+            text="BROWSE",
+            command=self.choose_input
+        ).pack(
+            side="right",
+            padx=(10, 0)
+        )
+
+        self.input_entry = ttk.Entry(
+            header,
+            state="readonly"
+        )
+
+        self.input_entry.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            padx=(30, 0)
         )
 
         # ----------------------------------------------------
@@ -824,48 +880,12 @@ class FamilySafeCutter:
         )
 
         # ====================================================
-        # INPUT
-        # ====================================================
-
-        input_frame = ttk.LabelFrame(
-            content,
-            text="[ 01 // INPUT MEDIA ]",
-            style="Section.TLabelframe",
-            padding=12
-        )
-
-        input_frame.pack(
-            fill="x",
-            pady=6
-        )
-
-        self.input_entry = ttk.Entry(
-            input_frame,
-            state="readonly"
-        )
-
-        self.input_entry.pack(
-            side="left",
-            fill="x",
-            expand=True
-        )
-
-        ttk.Button(
-            input_frame,
-            text="BROWSE",
-            command=self.choose_input
-        ).pack(
-            side="left",
-            padx=(10, 0)
-        )
-
-        # ====================================================
         # PREVIEW
         # ====================================================
 
         preview_frame = ttk.LabelFrame(
             content,
-            text="[ 02 // PLAYER ]",
+            text="[ 01 // PLAYER ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -979,7 +999,7 @@ class FamilySafeCutter:
 
         timeline_frame = ttk.LabelFrame(
             content,
-            text="[ 03 // CUT TIMELINE ]",
+            text="[ 02 // CUT TIMELINE ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -1119,7 +1139,7 @@ class FamilySafeCutter:
 
         cuts_frame = ttk.LabelFrame(
             content,
-            text="[ 04 // CUTS ]",
+            text="[ 03 // CUTS ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -1239,7 +1259,7 @@ class FamilySafeCutter:
 
         output_frame = ttk.LabelFrame(
             content,
-            text="[ 05 // OUTPUT ]",
+            text="[ 04 // OUTPUT ]",
             style="Section.TLabelframe",
             padding=12
         )
