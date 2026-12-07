@@ -4,8 +4,9 @@ name: FamilySafeCutter Windows Release
 # Release. Development versions (v2.1, v2.2 ...) are tagged only
 # locally and are never released (ADR-013). This filter also stops
 # a development tag that was pushed by mistake.
-#   1. "build" job: runs build.yml (tests + exe + zip).
-#   2. "release" job: downloads the zip and makes the GitHub Release.
+#   1. "build" job: runs build.yml (tests + exe + zip + setup).
+#   2. "release" job: downloads the zip and the setup and makes
+#      the GitHub Release with both files.
 #
 # All build steps are in build.yml. Change them there, not here.
 
@@ -22,7 +23,7 @@ permissions:
 jobs:
 
   # ====================================================
-  # BUILD (tests + exe + zip, from build.yml)
+  # BUILD (tests + exe + zip + setup, from build.yml)
   # ====================================================
 
   build:
@@ -55,10 +56,15 @@ jobs:
         with:
           lfs: false
 
-      - name: Download build artifact
+      - name: Download build artifact (zip)
         uses: actions/download-artifact@v4
         with:
           name: FamilySafeCutter-Windows-x64
+
+      - name: Download setup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: FamilySafeCutter-Setup-x64
 
       - name: Show downloaded files
         run: ls -l
@@ -66,7 +72,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: FamilySafeCutter-Windows-x64.zip
+          files: |
+            FamilySafeCutter-Setup-x64.exe
+            FamilySafeCutter-Windows-x64.zip
           # Your text first, then GitHub's list of merged pull requests.
           body_path: .github/RELEASE_NOTES.md
           generate_release_notes: true

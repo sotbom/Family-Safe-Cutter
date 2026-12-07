@@ -60,13 +60,15 @@ Start here. Follow the links.
 - [[ADR-016-Store-Cut-List-In-Export]]
 - [[ADR-017-Add-Subtitle-To-Cut-Video]]
 - [[ADR-018-Skip-Empty-Subtitle-Tracks]]
+- [[ADR-019-Inno-Setup-Installer]]
+- [[ADR-020-No-Signing-Now-SignPath-Planned]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-07-Subtitle-Names-And-Add-Subtitle]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-07-Windows-Setup]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 

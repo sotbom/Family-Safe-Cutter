@@ -17,7 +17,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Run from source (Windows): `python FamilySafeCutter.py`
 - Unit tests (any OS, no window, no FFmpeg): `python -m unittest -v` (`tests/`, standard-library `unittest`).
 - Syntax check (any OS): `python -c "import ast;ast.parse(open('FamilySafeCutter.py',encoding='utf-8').read())"`
-- CI: every pull request and push to `main` runs `.github/workflows/build.yml` (unit tests only). The exe is built only for a major tag `vN.0` (`release.yml` → GitHub Release with `FamilySafeCutter-Windows-x64.zip`) or a manual "Run workflow".
+- CI: every pull request and push to `main` runs `.github/workflows/build.yml` (unit tests only). The exe is built only for a major tag `vN.0` (`release.yml` → GitHub Release with `FamilySafeCutter-Setup-x64.exe` (Inno Setup, `installer/FamilySafeCutter.iss`, never change its `AppId`) and `FamilySafeCutter-Windows-x64.zip`) or a manual "Run workflow".
 - Note: the app finds FFmpeg **only** in `assets/` (see `get_assets_dir`, `find_executable`).
   It only looks for `ffmpeg.exe` / `ffprobe.exe`, so the GUI is Windows-only in practice.
 

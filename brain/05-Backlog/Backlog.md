@@ -29,7 +29,6 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-17 | Hardware encoding option (NVENC / QSV) for faster export. | idea |
 | B-18 | Keep chapters, retimed to the new timeline. | idea |
 | B-19 | Split `FamilySafeCutter.py` into modules (tests exist now, see B-08 and [[ADR-006-Standard-Library-Unittest]]). | idea |
-| B-20 | Installer (Inno Setup) or onefile build. | idea |
 | B-28 | Out-of-memory export: show a clear message ("the PC ran out of memory; close programs or restart") when the FFmpeg error has `Cannot allocate memory` or `malloc ... failed`. The handler is in `poll_ui_queue` (not protected). | idea |
 | B-29 | Use fewer video encoder threads (for example `-threads:v 4`): export peak memory 1.27 GB → 0.87 GB, a bit slower. Changes the protected export command ([[ADR-001-Keep-V3-Export-Pipeline]]). | idea |
 | B-30 | Tie mpv to the app with a Windows job object, so mpv stops when the app crashes or is killed. | idea |
@@ -37,11 +36,14 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-38 | Check the expected size with a high-bitrate 1080p source (for example a Blu-ray rip): `python tools/check_size_estimate.py VIDEO`. B-37 measured only 720p web video (about 750 kbit/s). | idea |
 | B-42 | Export: let the user choose which subtitle tracks to keep (for example only English and English SDH). In 2.3 the export keeps all SubRip tracks ([[ADR-015-Keep-Subtitle-Track-Names]]). | idea |
 | B-43 | ADD SUBTITLE for a video that was cut two times: combine the two cut lists, so the `.srt` of the first original works. | idea |
+| B-45 | Build the PyInstaller bootloader from source in `build.yml` (fewer antivirus false alarms than the prebuilt bootloader). See [[ADR-020-No-Signing-Now-SignPath-Planned]]. | idea |
+| B-46 | Code signing with SignPath Foundation: the user applies; after approval, add the signing step to `build.yml` (the user adds the secrets). See [[ADR-020-No-Signing-Now-SignPath-Planned]]. | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-20 | Windows setup (Inno Setup): Program Files, Start menu, optional desktop shortcut, entry in Settings → Apps, uninstaller, upgrade in place. The zip stays ([[ADR-019-Inno-Setup-Installer]]). Not tested by the user yet. | [[2026-12-07-Windows-Setup]] |
 | B-44 | Found by the user in the 2.3 test (also in 2.2): an export failed with "Invalid data found when processing input", because a subtitle track had no text after the cuts (empty `.srt`). Fixed: `prepare_subtitles` skips such a track ([[ADR-018-Skip-Empty-Subtitle-Tracks]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | B-06 | Confirmed (all 33 tracks of Arcane S01E01 were `und` after the export) and fixed: each subtitle track keeps its language, name and default mark ([[ADR-015-Keep-Subtitle-Track-Names]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | B-41 | The export stores its cut list (tag `FAMILY_SAFE_CUTS` and `<output>.fscuts.json`). New `+ ADD SUBTITLE`: puts a corrected `.srt` for the original video into the cut video, retimed, no re-encode ([[ADR-016-Store-Cut-List-In-Export]], [[ADR-017-Add-Subtitle-To-Cut-Video]]). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |

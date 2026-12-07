@@ -3,7 +3,7 @@ type: procedure
 id: PROC-003
 status: active
 updated: 2026-12-07
-tags: [procedure, release]
+tags: [procedure, release, installer]
 ---
 
 # PROC-003 — Make a release
@@ -34,9 +34,9 @@ The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-
 ### C. Check the release
 1. On GitHub, open **Actions**. Open the run of **FamilySafeCutter Windows Release** for the tag.
 2. Wait for the 3 jobs to finish: `Unit tests`, `Build Windows x64`, `Publish GitHub Release` (about 5 minutes).
-3. Open **Releases**. Download `FamilySafeCutter-Windows-x64.zip`.
-4. Extract the zip. Start `FamilySafeCutter.exe`.
-5. Do [[PROC-005-Manual-Export-Test]] with the exe.
+3. Open **Releases**. Make sure that the release has `FamilySafeCutter-Setup-x64.exe` and `FamilySafeCutter-Windows-x64.zip`.
+4. Download the setup. Do section E with it.
+5. Do [[PROC-005-Manual-Export-Test]] with the installed program.
 6. Update [[Current-State]].
 
 ## Alternative (terminal)
@@ -61,6 +61,19 @@ A pull request or a push to `main` runs only the unit tests. It does not build t
 To get a test exe without a release:
 1. On GitHub, open **Actions** → **FamilySafeCutter Build**.
 2. Select **Run workflow**. Select the branch (for example `main`). Select **Run workflow**.
-3. When the run is finished, open it. The zip is in the **Artifacts** section at the bottom of the run page, for 14 days.
+3. When the run is finished, open it. The **Artifacts** section at the bottom of the run page has two downloads, for 14 days:
+   - `FamilySafeCutter-Windows-x64` (the zip),
+   - `FamilySafeCutter-Setup-x64` (the setup). GitHub puts the setup in a zip. Extract it to get `FamilySafeCutter-Setup-x64.exe`.
+
+## E. Test the Windows setup
+Do this with a setup from a manual run, before a release, and with the setup of a new release.
+1. Double-click `FamilySafeCutter-Setup-x64.exe`. If Windows shows **"Windows protected your PC"**, select **More info**, then **Run anyway** (the setup is not signed, [[ADR-020-No-Signing-Now-SignPath-Planned]]). Select **Yes** for "make changes to your device".
+2. Accept the license. Read the third-party notices page. Optional: select **Create a desktop shortcut**. Select **Install**.
+3. On the last page, keep **Launch Family-Safe Cutter** selected. Select **Finish**. The app must start. Open a short video, play it, add a cut and export it.
+4. Open **Start**. Type `Family-Safe`. The shortcut must start the app.
+5. Open **Settings → Apps → Installed apps**. Find **Family-Safe Cutter**: publisher `sotbom`, the version (for example 3.1), the icon and the size.
+6. Run the same setup again. It must upgrade the program. Settings → Apps must show only one entry.
+7. In Settings → Apps, select **…** next to Family-Safe Cutter, then **Uninstall**. Select **Yes**.
+8. Make sure that `C:\Program Files\Family-Safe Cutter` and the shortcuts are gone, and that your videos and `.fscuts.json` files are still there.
 
 > [!tip] Do a manual run on `main` some days before a release. Then the release run uses the cached LFS files and does not download them again.
