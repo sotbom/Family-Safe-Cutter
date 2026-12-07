@@ -1,13 +1,13 @@
 ---
 type: architecture
 status: active
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [architecture, player, preview]
 ---
 
 # Player (B-27)
 
-The bundled mpv player shows the source video, with sound and subtitles, in `[ 02 // PLAYER ]`. Decision: [[ADR-007-Bundle-mpv-For-In-App-Playback]].
+The bundled mpv player shows the source video, with sound and subtitles, in `[ 01 // PLAYER ]`. Decision: [[ADR-007-Bundle-mpv-For-In-App-Playback]].
 
 ## 1. Start and stop
 1. `__init__` calls `start_player` 300 ms after the window shows (mpv needs the window id).
@@ -32,11 +32,19 @@ Only `player_ipc_loop` reads and writes the pipe. See [[Threading-and-UI-Queue]]
 |---|---|---|
 | Space | `toggle_play` | `cycle pause` |
 | F / D | `step_frame` | Pause, then exact seek to the next / previous frame time (`frame_step_target`, grid `n / fps`). Quick presses add up from the last target. |
-| C | `mark_cut_at_playhead` | 1st press: START = playhead. 2nd press: END = playhead, then `add_current_cut`. |
-| Esc | `cancel_cut_mark` | Cancel a START from C. |
+| C | `cut_key_pressed` | Adds the START..END selection as a cut (`add_current_cut`, same checks as ADD CUT). |
+| Hold X, then C | `cut_key_pressed` | Adds a cut from 0 to the playhead. |
+| Hold V, then C | `cut_key_pressed` | Adds a cut from the playhead to the video end. |
+| X / V alone | — | Nothing. Press and release only change `held_keys`. |
+| Esc | `undo_last_cut` | Puts back the cut list from before the last added cut (`cut_undo`). |
 | S | `cycle_subtitles` | Next subtitle track, or off. |
 | Double-click on a cut | `jump_to_selected_cut` | Pause, seek to 3 s (`JUMP_BEFORE_CUT`) before the cut. |
 | Left / Right (timeline) | `keyboard_move` | Move the active handle (as before). The player seeks to it. |
+
+C key rules ([[ADR-010-Cut-Keys-Hold-X-V-And-Esc-Undo]]):
+- `cut_key_range` (pure, unit-tested) gives the range. X and V held together, or a range shorter than 0.01 s: no cut, and the status bar shows a message.
+- `held_keys` is cleared on `<FocusOut>`, because a key released in another window gives no KeyRelease here.
+- `cut_undo` holds the cut list before each add. New media, REMOVE SELECTED and CLEAR ALL clear it.
 
 Why not mpv `frame-back-step`: it is slow, and mpv drops quick key presses (test: 5 quick D presses gave 3 frames).
 

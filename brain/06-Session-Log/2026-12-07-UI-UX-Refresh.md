@@ -1,0 +1,41 @@
+---
+type: session-log
+date: 2026-12-07
+status: in-progress
+tool: Claude Code (local)
+branch: feature/ui-ux-refresh
+tags: [session]
+---
+
+# 2026-12-07 — UI/UX refresh (logo, header, cut keys, quality)
+
+## Goal
+Make four UI/UX changes: new logo, input field in the header, new cut keys, quality presets with an expected file size.
+
+## Changes
+- `tools/make_icon.py` (new): makes `icon.ico` (16–256 px) and `tools/icon-preview.png`. Standard library only.
+- `icon.ico`: new logo (green timeline bar, red cut in the middle). The user accepted the preview.
+- `build_ui`: logo canvas, input path field and BROWSE in the header. INPUT MEDIA panel removed. Panels renumbered 01–04. See [[UI-Theme]].
+- Player keys: C adds the selection. Hold X + C cuts start → playhead. Hold V + C cuts playhead → end. Esc undoes the last cut. New `cut_key_range`, `cut_key_pressed`, `undo_last_cut`, `held_keys`, `cut_undo`. Removed `next_cut_mark`, `mark_cut_at_playhead`, `cancel_cut_mark`, `pending_cut_start`. See [[Player]].
+- Quality: `QUALITY_PRESETS` High 18 / Balanced 23 / Low 28 (default Balanced). New `video_stream_info`, `estimate_output_bytes`, `format_size`, `update_size_estimate`. `EXPECTED SIZE` label in the OUTPUT panel. `export_video` did not change.
+- Tests: `tests/test_player.py` (C key and Esc undo tests), `tests/test_estimate.py` (new).
+- `README.md`: keys, usage steps, quality table with the expected size.
+
+## Tests
+- [x] `python -m unittest -v`: 116 tests, OK, 3 expected failures (as before).
+- [x] Syntax check (`ast.parse`): OK.
+- [x] Start test: the window opens, the header path field is 582 px wide, `get_crf` gives 23, the expected size shows `~1.6 GB` for 1 hour with 2 audio streams (default values).
+- [ ] The user checks the GUI: icon, header, keys C / X+C / V+C / Esc, size label. Result:
+- [ ] [[PROC-005-Manual-Export-Test]] with each preset, and compare the real size with the estimate. Result:
+
+## Decisions
+- [[ADR-010-Cut-Keys-Hold-X-V-And-Esc-Undo]]
+- [[ADR-011-Quality-Presets-And-Size-Estimate]]
+- [[ADR-012-Logo-And-Input-In-Header]]
+
+## Problems
+- `tests/test_player.py` line 263 and 266 show a `SyntaxWarning` (`"\V"` in a normal string) on Python 3.15. It was there before this session. The tests pass.
+
+## Next
+- The user tests the GUI, then publishes `feature/ui-ux-refresh` and merges the pull request with GitHub Desktop.
+- Compare the estimate with real export sizes. Change `SIZE_BITS_PER_PIXEL` if the difference is large.

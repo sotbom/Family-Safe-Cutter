@@ -25,17 +25,16 @@
   - `SHIFT + ←` / `SHIFT + →` — move by 1 second
 - Built-in video player with sound and subtitles (bundled mpv):
   - `SPACE` play / pause, `D` / `F` one frame back / forward
-  - `C` marks the cut start, `C` again marks the cut end and adds the cut
+  - `C` adds the selected START..END range as a cut
+  - Hold `X` + `C`: cut from the video start to the playhead. Hold `V` + `C`: cut from the playhead to the video end
+  - `ESC` undoes the last added cut
   - A red overlay shows when the playback is inside a cut
 - Displays detected media stream information
 - Handles audio streams during export
 - Handles subtitle streams
 - Retimes supported SRT subtitles after cuts
 - Preserves Matroska attachment streams when present
-- Adjustable encoding quality:
-  - Very High
-  - High
-  - Balanced
+- Encoding quality presets (High, Balanced, Low) with an expected file size
 - Export progress reporting
 - Export cancellation
 - Prevents overwriting the source video
@@ -131,11 +130,11 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
 2. Select the video file you want to process.
 3. Allow the application to analyze the media streams.
 4. Play the video in the player (`SPACE`), or use the timeline to navigate through the video.
-5. Press `C` where an unwanted section starts and `C` again where it ends. Or select the start and end points on the timeline and add the section to the cut list.
+5. Select the start and end points on the timeline and press `C` (or ADD CUT). To remove everything before or after the playhead, hold `X` (before) or `V` (after) and press `C`. `ESC` undoes the last cut.
 6. Use `D` / `F` to move one frame at a time for an exact position. Cut sections show a red overlay in the player.
 7. Repeat the process for additional sections.
 8. Review the cut list.
-9. Select the desired encoding quality.
+9. Select the desired encoding quality. The app shows the expected file size.
 10. Choose the output location if required.
 11. Start the export.
 12. FamilySafeCutter uses FFmpeg to generate the processed video.
@@ -158,8 +157,10 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
 | `SPACE` | Play / pause |
 | `F` | One frame forward |
 | `D` | One frame back |
-| `C` | First press: cut start at the playhead. Second press: cut end, and the cut is added |
-| `ESC` | Cancel a cut start |
+| `C` | Add the selected START..END range as a cut |
+| Hold `X` + `C` | Cut from the video start to the playhead |
+| Hold `V` + `C` | Cut from the playhead to the video end |
+| `ESC` | Undo the last added cut |
 | `S` | Next subtitle track (or subtitles off) |
 | Double-click a cut | Move the player to 3 seconds before that cut |
 
@@ -185,13 +186,15 @@ The keys do not work while the cursor is in a text field (for example the output
 
  ## Encoding Quality
 
- FamilySafeCutter provides three encoding quality levels:
+FamilySafeCutter provides three encoding quality presets (libx264, preset `medium`):
 
- - **Very High**
-- **High**
-- **Balanced**
+| Preset | CRF | Result |
+| --- | --- | --- |
+| **High** | 18 | Very close to the source, large file |
+| **Balanced** (default) | 23 | Good quality, medium file |
+| **Low** | 28 | Smaller file, visible quality loss |
 
- Higher quality settings generally produce better visual quality but may require more processing time and result in larger output files.
+Next to the preset the app shows the **expected file size**. It is an estimate from the kept duration (after the cuts), the video resolution, frame rate and bitrate, and AAC 320 kbit/s for each audio stream. The real size can be different, because it depends on the picture content.
 
  ## FFmpeg Processing
 

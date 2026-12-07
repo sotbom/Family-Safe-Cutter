@@ -1,7 +1,7 @@
 ---
 type: index
 status: active
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [home, moc]
 ---
 
@@ -50,13 +50,16 @@ Start here. Follow the links.
 - [[ADR-007-Bundle-mpv-For-In-App-Playback]]
 - [[ADR-008-Build-Workflow-For-Each-Change]]
 - [[ADR-009-Build-Exe-Only-For-Releases]]
+- [[ADR-010-Cut-Keys-Hold-X-V-And-Esc-Undo]]
+- [[ADR-011-Quality-Presets-And-Size-Estimate]]
+- [[ADR-012-Logo-And-Input-In-Header]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-06-Build-Only-For-Releases]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-07-UI-UX-Refresh]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 

@@ -1,7 +1,7 @@
 ---
 type: backlog
 status: active
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [backlog]
 ---
 
@@ -35,11 +35,17 @@ When an item is done, move it to the "Done" table and write the session log link
 | B-29 | Use fewer video encoder threads (for example `-threads:v 4`): export peak memory 1.27 GB → 0.87 GB, a bit slower. Changes the protected export command ([[ADR-001-Keep-V3-Export-Pipeline]]). | idea |
 | B-30 | Tie mpv to the app with a Windows job object, so mpv stops when the app crashes or is killed. | idea |
 | B-31 | Add a `CHANGELOG.md`, or keep old release texts. Now `.github/RELEASE_NOTES.md` holds only the text of the next release. | idea |
+| B-36 | `tests/test_player.py`: use raw strings for the Windows paths at line 263 and 266 (`SyntaxWarning: "\V"` on Python 3.15). | idea |
+| B-37 | Compare the expected size with real exports for each preset. Change `SIZE_BITS_PER_PIXEL` / `SIZE_SOURCE_CAP` if necessary. | idea |
 | B-25 | Output types other than MKV/MP4/MOV ("All files", for example `.webm`, `.avi`) use the MKV rules (`srt`, attachments). The export can fail for them. Limit the save dialog, or set rules for each type. | idea |
 
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-32 | New logo and `icon.ico` (green timeline bar, red cut). `tools/make_icon.py`. | [[2026-12-07-UI-UX-Refresh]] |
+| B-33 | Input path field and BROWSE in the header. INPUT MEDIA panel removed, panels renumbered 01–04. | [[2026-12-07-UI-UX-Refresh]] |
+| B-34 | Player keys: C = add selection, hold X + C = cut to start, hold V + C = cut to end, Esc = undo last cut. | [[2026-12-07-UI-UX-Refresh]] |
+| B-35 | Quality presets High / Balanced / Low (CRF 18 / 23 / 28) and an expected file size. | [[2026-12-07-UI-UX-Refresh]] |
 | B-10 | `THIRD-PARTY-NOTICES.txt` (FFmpeg GPLv3, mpv GPLv2+, versions, source links, written offer) and `licenses/GPL-3.0.txt`. `build.yml` puts them and `LICENSE.txt` next to the exe. | [[2026-12-06-Build-Workflow-And-Release-2-0]] |
 | B-27 | In-app player: bundled mpv in the player panel, with sound and subtitles. Keys Space, D / F (one frame), C (cut start, then cut end), Esc, S. Red overlay in cuts. Playhead on the timeline. Larger player. Replaces B-15. B-26 (idea for the B-15 clip) is closed. | [[2026-12-06-In-App-Player]] |
 | B-15 | `▶ PLAY AROUND CUT`: clip in the default media player. Merged in pull request #7, then replaced by the in-app player (B-27) on the same day. | [[2026-12-06-Cut-Clip-Preview]] |
