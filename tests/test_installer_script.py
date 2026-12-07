@@ -47,7 +47,6 @@ class InstallerScriptTests(unittest.TestCase):
         self.assertNotIn(
             f"AppVersion={app_module.APP_VERSION}", self.iss
         )
-
     def test_installs_pyinstaller_folder(self):
         self.assertIn(
             'Source: "..\\dist\\FamilySafeCutter\\*"', self.iss

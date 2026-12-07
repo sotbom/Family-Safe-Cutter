@@ -1,3 +1,16 @@
+## Family-Safe-Cutter 4.0 (draft)
+
+> Draft: development version 3.1. Change the title and remove this note for the 4.0 release.
+
+### New in 3.1
+- **Windows setup**: `FamilySafeCutter-Setup-x64.exe` installs the program in Program Files,
+  with a Start menu shortcut and an optional desktop shortcut.
+  Windows shows it in **Settings → Apps** (name, publisher, version, icon, size), and you can uninstall it there.
+  A new setup upgrades the installed version. Your videos and cut lists are never removed.
+- The portable zip `FamilySafeCutter-Windows-x64.zip` is still available.
+- The program is not digitally signed yet, so Windows can still show "Windows protected your PC"
+  (select **More info → Run anyway**).
+
 ## Family-Safe-Cutter 3.0
 
 All changes since version 2.0.

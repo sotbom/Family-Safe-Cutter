@@ -6,7 +6,7 @@
 ; dist\FamilySafeCutter (see .github/workflows/build.yml).
 ;
 ; Build (from the repository folder, after PyInstaller):
-;   ISCC.exe /DAppVersion=3.1 installer\FamilySafeCutter.iss
+;   ISCC.exe /DAppVersion=x.y installer\FamilySafeCutter.iss
 ;
 ; The version is NOT written here. The workflow reads APP_VERSION
 ; from FamilySafeCutter.py and gives it with /DAppVersion=...

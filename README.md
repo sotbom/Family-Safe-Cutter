@@ -79,16 +79,24 @@ The application uses only the Python standard library. No third-party Python pac
 
 ## Installation
 
-### Option A: Download the Windows release (recommended)
+### Option A: Windows setup (recommended)
 
 1. Open the [Releases page](https://github.com/sotbom/Family-Safe-Cutter/releases).
-2. Download `FamilySafeCutter-Windows-x64.zip` from the latest release.
-3. Extract the zip to a folder.
-4. Run `FamilySafeCutter.exe`.
+2. Download `FamilySafeCutter-Setup-x64.exe` from the latest release (from version 4.0).
+3. Run it. The program is installed in `C:\Program Files\Family-Safe Cutter`, with a Start menu shortcut (a desktop shortcut is optional).
+4. To remove the program: **Settings → Apps → Installed apps → Family-Safe Cutter → Uninstall**. Your videos and cut lists are not removed.
+
+> The program is not digitally signed yet. Windows can show **"Windows protected your PC"**. Select **More info**, then **Run anyway**. See `CODE_SIGNING_POLICY.md`.
+
+### Option B: Portable zip (no setup)
+
+1. Download `FamilySafeCutter-Windows-x64.zip` from the latest release.
+2. Extract the zip to a folder.
+3. Run `FamilySafeCutter.exe`.
 
 Keep the `_internal` folder beside `FamilySafeCutter.exe`. It contains the bundled FFmpeg.
 
-### Option B: Run from source
+### Option C: Run from source
 
 1. Install [Python 3.12](https://www.python.org/downloads/) and [Git LFS](https://git-lfs.com/).
 
@@ -122,7 +130,7 @@ The last line must show `OK`. Some tests are marked "expected failure": they sho
 
 ### Building the Windows release
 
-Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Development versions (2.1, 2.2 …) are tagged only locally. The GitHub Actions workflow `.github/workflows/release.yml` builds the exe with PyInstaller and attaches `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
+Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Development versions (2.1, 2.2 …) are tagged only locally. The GitHub Actions workflow `.github/workflows/release.yml` builds the exe with PyInstaller, makes the setup with [Inno Setup](https://jrsoftware.org/isinfo.php) (`installer/FamilySafeCutter.iss`), and attaches `FamilySafeCutter-Setup-x64.exe` and `FamilySafeCutter-Windows-x64.zip` to a GitHub Release.
 
  ## Usage
 
