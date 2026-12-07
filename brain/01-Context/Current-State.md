@@ -39,10 +39,10 @@ tags: [state]
 ## 3. Automatic tests
 - Unit tests in `tests/` check the quality presets and the expected size (`tests/test_estimate.py`), `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
 - Run them with `python -m unittest -v`. See [[PROC-002-Run-From-Source]] and [[ADR-006-Standard-Library-Unittest]].
-- Result on 2026-12-07 (branch `feature/ui-ux-refresh`): 116 tests, 113 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
+- Result on 2026-12-07 (branch `feature/ui-ux-refresh`): 120 tests, 117 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
-- `feature/ui-ux-refresh`: the user did not check the GUI yet (icon, header, keys C / X+C / V+C / Esc, EXPECTED SIZE label). No export with the new presets yet. The real size is not compared with the estimate.
+- `feature/ui-ux-refresh`: the user did not check the GUI yet (icon, header, keys C / X / V / Esc (second version, after the first GUI test), EXPECTED SIZE label). No export with the new presets yet. The real size is not compared with the estimate.
 - CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
 - OPEN FOLDER (B-11): the Explorer window was not opened in an automatic test. The user does this test.
 - Player (B-27): mpv closes during an export and starts again after it. Tested with a cancelled export, not with a full successful export (the PC had too little free memory).
@@ -52,7 +52,7 @@ tags: [state]
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
-| 2026-12-07 | UI/UX refresh: new logo and icon, input field in the header, cut keys C / hold X + C / hold V + C / Esc = undo, quality presets High / Balanced / Low with expected size. | [[2026-12-07-UI-UX-Refresh]] |
+| 2026-12-07 | UI/UX refresh: new logo and icon, input field in the header, cut keys C (mark, then cut) / X / V / Esc = cancel or undo, quality presets High / Balanced / Low with expected size. | [[2026-12-07-UI-UX-Refresh]] |
 | 2026-12-06 | The exe is built only for a tag `v*` or a manual run. Pull requests run only the unit tests. Docs-only changes start no workflow. | [[2026-12-06-Build-Only-For-Releases]] |
 | 2026-12-06 | Release `v2.0` published by GitHub Actions. `build.yml`: tests and a test build for each pull request and push to `main`. `release.yml` reuses it. B-10: third-party notice and GPL text in the zip. | [[2026-12-06-Build-Workflow-And-Release-2-0]] |
 | 2026-12-06 | B-27: the user's export failed: the PC ran out of memory (about 1 GB free, export needs about 1.3 GB). Now the player closes during the export to free its memory. | [[2026-12-06-In-App-Player]] |

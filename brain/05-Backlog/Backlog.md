@@ -44,7 +44,7 @@ When an item is done, move it to the "Done" table and write the session log link
 |---|---|---|
 | B-32 | New logo and `icon.ico` (green timeline bar, red cut). `tools/make_icon.py`. | [[2026-12-07-UI-UX-Refresh]] |
 | B-33 | Input path field and BROWSE in the header. INPUT MEDIA panel removed, panels renumbered 01–04. | [[2026-12-07-UI-UX-Refresh]] |
-| B-34 | Player keys: C = add selection, hold X + C = cut to start, hold V + C = cut to end, Esc = undo last cut. | [[2026-12-07-UI-UX-Refresh]] |
+| B-34 | Player keys: C = mark, C again = cut between the marks, X = cut to start, V = cut to end, Esc = cancel the mark or undo the last cut. | [[2026-12-07-UI-UX-Refresh]] |
 | B-35 | Quality presets High / Balanced / Low (CRF 18 / 23 / 28) and an expected file size. | [[2026-12-07-UI-UX-Refresh]] |
 | B-10 | `THIRD-PARTY-NOTICES.txt` (FFmpeg GPLv3, mpv GPLv2+, versions, source links, written offer) and `licenses/GPL-3.0.txt`. `build.yml` puts them and `LICENSE.txt` next to the exe. | [[2026-12-06-Build-Workflow-And-Release-2-0]] |
 | B-27 | In-app player: bundled mpv in the player panel, with sound and subtitles. Keys Space, D / F (one frame), C (cut start, then cut end), Esc, S. Red overlay in cuts. Playhead on the timeline. Larger player. Replaces B-15. B-26 (idea for the B-15 clip) is closed. | [[2026-12-06-In-App-Player]] |

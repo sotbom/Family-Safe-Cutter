@@ -7,7 +7,7 @@ tags: [architecture, code-map]
 
 # Code Map — `FamilySafeCutter.py`
 
-> [!note] Line numbers are correct on 2026-12-07 (5,674 lines). Update them when the code changes.
+> [!note] Line numbers are correct on 2026-12-07 (5,707 lines). Update them when the code changes.
 > To find a method fast, search for `def name`.
 
 ## 1. Module level
@@ -20,7 +20,7 @@ tags: [architecture, code-map]
 | 44–57 | `SIZE_BITS_PER_PIXEL`, `SIZE_SOURCE_CAP`, `EXPORT_AUDIO_KBPS` | Values for the expected file size. |
 | 64–82 | Color constants (with `PLAYHEAD`) | Theme colors. See [[UI-Theme]]. |
 | 85 | `class FamilySafeCutter` | All application logic. |
-| 5623 | `main()` | Makes the window, sets the close handler (also stops mpv with `stop_player`), starts `mainloop`. |
+| 5656 | `main()` | Makes the window, sets the close handler (also stops mpv with `stop_player`), starts `mainloop`. |
 
 ## 2. Methods
 | Line | Method | Section | Function |
@@ -67,7 +67,7 @@ tags: [architecture, code-map]
 | 2677 | `build_player_command` | PLAYER | mpv command line: `--wid`, `--no-config`, no mpv keys, `--hr-seek`, `--sid=1`, IPC pipe. |
 | 2721 | `build_ipc_command` | PLAYER | One JSON IPC line (list or named arguments). |
 | 2740 | `coalesce_player_commands` | PLAYER | Keeps only the last seek of a group (mouse drag). |
-| 2775 | `cut_key_range` | PLAYER | C key logic: selection, start→playhead (X held), playhead→end (V held), or ignore ([[ADR-010-Cut-Keys-Hold-X-V-And-Esc-Undo]]). |
+| 2776 | `cut_key_action` | PLAYER | Logic of C / X / V: mark, cut, or ignore ([[ADR-010-Cut-Keys-C-Mark-X-V-And-Esc-Undo]]). |
 | 2834 | `frame_step_target` | PLAYER | D/F target time on the frame grid `n / fps`. |
 | 2866 | `cut_at` | PLAYER | Index of the cut under a position, or `None`. |
 | 2883 | `player_environment` | PLAYER | mpv environment with `__COMPAT_LAYER=DPIUNAWARE` (display scaling). |
@@ -75,32 +75,32 @@ tags: [architecture, code-map]
 | 2959 | `player_ipc_loop` | PLAYER | Worker: the only user of the pipe. Sends commands, polls position, pause, fps. Ends quietly after `quit`. |
 | 3161 | `stop_player` | PLAYER | `quit`, then kill and wait if necessary. |
 | 3203–3249 | `player_command`, `player_seek`, `player_offline_message`, `export_is_running`, `player_has_media` | PLAYER | Main-thread helpers. The player keys do nothing during an export. |
-| 3274–3330 | `build_resume_command`, `unload_player_for_export`, `reload_player_after_export` | PLAYER | Close mpv when EXPORT starts (frees its memory); start it again after the export at the same frame. |
-| 3358–3432 | `on_player_ready`, `on_player_state`, `on_player_error` | PLAYER | Queue message handlers. |
-| 3455–3524 | `build_cut_overlay`, `clear_overlay_command`, `on_video_resize`, `update_cut_overlay` | PLAYER | Red cut overlay (mpv `osd-overlay`). |
-| 3564 | `install_player_keys` | PLAYER | Bind tag `PlayerKeys` on each widget except text fields. X / V press and release fill `held_keys`. |
-| 3645–3774 | `toggle_play`, `step_frame`, `cycle_subtitles`, `cut_key_pressed`, `undo_last_cut`, `jump_to_selected_cut` | PLAYER | Space, D/F, S, C (with X / V), Esc, double-click on a cut. |
-| 3819 | `get_crf` | EXPORT CALC | Quality preset → CRF 18 / 23 / 28 (`QUALITY_PRESETS`). |
-| 3829 | `video_stream_info` | EXPORT CALC | From ffprobe JSON: width, height, fps, video kbit/s (pure). |
-| 3901 | `estimate_output_bytes` | EXPORT CALC | Expected output size in bytes (pure). |
-| 3953 | `format_size` | EXPORT CALC | `~850 MB` or `~2.4 GB`. |
-| 3964 | `update_size_estimate` | EXPORT CALC | UI thread: sets the EXPECTED SIZE label. |
-| 4002 | `is_mp4_family_output` | EXPORT CALC | True for `.mp4` / `.mov` / `.m4v` output: use `mov_text`, skip attachments (B-02). |
-| 4020 | `calculate_kept_segments` | EXPORT CALC | Inverse of the cuts. |
-| 4055 | `calculate_output_duration` | EXPORT CALC | Sum of kept segments. |
-| 4066 | `build_filter_complex` | FILTER | **Protected.** trim/atrim + concat graph. |
-| 4178 | `prepare_subtitles` | SUBTITLES | **Protected.** Extract + retime each SubRip stream. |
-| 4280 | `extract_subtitle` | SUBTITLES | **Protected.** ffmpeg `-map 0:N -c:s srt`. |
-| 4343 | `retime_srt` | SUBTITLES | **Protected.** Moves SRT blocks to the output timeline. |
-| 4507 | `srt_time_to_seconds` | SRT TIME | Parse `HH:MM:SS,mmm`. |
-| 4527 | `seconds_to_srt_time` | SRT TIME | Format `HH:MM:SS,mmm`. |
-| 4581 | `start_export` | EXPORT | Checks (input, cuts, output, overwrite), starts worker. |
-| 4736 | `export_video` | EXPORT | **Protected.** Builds and runs the FFmpeg command, reads progress. |
-| 5247 | `estimate_remaining` | ESTIMATE | ETA from percent and elapsed time. |
-| 5279 | `read_stderr` | STDERR | Keeps the last 12 FFmpeg error lines. |
-| 5317 | `cancel_export` | CANCEL | Asks, then sets `cancel_requested`. |
-| 5342 | `terminate_process` | CANCEL | `kill()`, then wait up to 5 s for the exit (B-03). |
-| 5383 | `poll_ui_queue` | QUEUE | Main-thread handler for queue messages. |
+| 3274–3332 | `build_resume_command`, `unload_player_for_export`, `reload_player_after_export` | PLAYER | Close mpv when EXPORT starts (frees its memory); start it again after the export at the same frame. |
+| 3360–3434 | `on_player_ready`, `on_player_state`, `on_player_error` | PLAYER | Queue message handlers. |
+| 3457–3526 | `build_cut_overlay`, `clear_overlay_command`, `on_video_resize`, `update_cut_overlay` | PLAYER | Red cut overlay (mpv `osd-overlay`). |
+| 3566 | `install_player_keys` | PLAYER | Bind tag `PlayerKeys` on each widget except text fields. |
+| 3631–3807 | `toggle_play`, `step_frame`, `cycle_subtitles`, `cut_key_pressed`, `escape_pressed`, `undo_last_cut`, `jump_to_selected_cut` | PLAYER | Space, D/F, S, C / X / V, Esc (cancel the mark, else undo), double-click on a cut. |
+| 3852 | `get_crf` | EXPORT CALC | Quality preset → CRF 18 / 23 / 28 (`QUALITY_PRESETS`). |
+| 3862 | `video_stream_info` | EXPORT CALC | From ffprobe JSON: width, height, fps, video kbit/s (pure). |
+| 3934 | `estimate_output_bytes` | EXPORT CALC | Expected output size in bytes (pure). |
+| 3986 | `format_size` | EXPORT CALC | `~850 MB` or `~2.4 GB`. |
+| 3997 | `update_size_estimate` | EXPORT CALC | UI thread: sets the EXPECTED SIZE label. |
+| 4035 | `is_mp4_family_output` | EXPORT CALC | True for `.mp4` / `.mov` / `.m4v` output: use `mov_text`, skip attachments (B-02). |
+| 4053 | `calculate_kept_segments` | EXPORT CALC | Inverse of the cuts. |
+| 4088 | `calculate_output_duration` | EXPORT CALC | Sum of kept segments. |
+| 4099 | `build_filter_complex` | FILTER | **Protected.** trim/atrim + concat graph. |
+| 4211 | `prepare_subtitles` | SUBTITLES | **Protected.** Extract + retime each SubRip stream. |
+| 4313 | `extract_subtitle` | SUBTITLES | **Protected.** ffmpeg `-map 0:N -c:s srt`. |
+| 4376 | `retime_srt` | SUBTITLES | **Protected.** Moves SRT blocks to the output timeline. |
+| 4540 | `srt_time_to_seconds` | SRT TIME | Parse `HH:MM:SS,mmm`. |
+| 4560 | `seconds_to_srt_time` | SRT TIME | Format `HH:MM:SS,mmm`. |
+| 4614 | `start_export` | EXPORT | Checks (input, cuts, output, overwrite), starts worker. |
+| 4769 | `export_video` | EXPORT | **Protected.** Builds and runs the FFmpeg command, reads progress. |
+| 5280 | `estimate_remaining` | ESTIMATE | ETA from percent and elapsed time. |
+| 5312 | `read_stderr` | STDERR | Keeps the last 12 FFmpeg error lines. |
+| 5350 | `cancel_export` | CANCEL | Asks, then sets `cancel_requested`. |
+| 5375 | `terminate_process` | CANCEL | `kill()`, then wait up to 5 s for the exit (B-03). |
+| 5416 | `poll_ui_queue` | QUEUE | Main-thread handler for queue messages. |
 
 ## 3. Important state (`__init__`)
 | Attribute | Meaning |
@@ -118,7 +118,7 @@ tags: [architecture, code-map]
 | `player_process`, `player_thread`, `player_commands`, `player_stop`, `player_ready` | Player process, IPC thread, command queue (B-27). |
 | `player_position`, `player_paused`, `player_fps`, `step_target`, `step_time` | Player state from mpv; last D/F target. |
 | `player_resume_position` | Frame time to load again after an export (mpv is closed during the export). |
-| `held_keys`, `cut_undo` | X / V held down now; cut lists before each added cut (Esc = undo). |
+| `pending_cut_mark`, `cut_undo` | First C press (the mark), until the second C; cut lists before each added cut (Esc = undo). |
 | `video_info` | Width, height, fps, video kbit/s of the source (for the expected size). |
 | `overlay_cut`, `overlay_dirty`, `preview_height` | Red overlay state; player height. |
 
@@ -133,4 +133,4 @@ Run with `python -m unittest -v`. See [[ADR-006-Standard-Library-Unittest]].
 | `tests/test_retime_srt.py` | `retime_srt`. |
 | `tests/test_open_folder.py` | `explorer_select_command` (B-11). |
 | `tests/test_estimate.py` | Quality presets (`get_crf`), `video_stream_info`, `estimate_output_bytes`, `format_size`. |
-| `tests/test_player.py` | Player helpers: IPC command, seek coalescing, C key (`cut_key_range`), Esc undo, `cut_at`, D/F target, overlay, mpv command line, window layout (B-27). |
+| `tests/test_player.py` | Player helpers: IPC command, seek coalescing, C / X / V keys (`cut_key_action`), Esc cancel and undo, `cut_at`, D/F target, overlay, mpv command line, window layout (B-27). |

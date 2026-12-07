@@ -50,7 +50,7 @@ Start here. Follow the links.
 - [[ADR-007-Bundle-mpv-For-In-App-Playback]]
 - [[ADR-008-Build-Workflow-For-Each-Change]]
 - [[ADR-009-Build-Exe-Only-For-Releases]]
-- [[ADR-010-Cut-Keys-Hold-X-V-And-Esc-Undo]]
+- [[ADR-010-Cut-Keys-C-Mark-X-V-And-Esc-Undo]]
 - [[ADR-011-Quality-Presets-And-Size-Estimate]]
 - [[ADR-012-Logo-And-Input-In-Header]]
 

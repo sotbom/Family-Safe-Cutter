@@ -16,20 +16,22 @@ Make four UI/UX changes: new logo, input field in the header, new cut keys, qual
 - `tools/make_icon.py` (new): makes `icon.ico` (16–256 px) and `tools/icon-preview.png`. Standard library only.
 - `icon.ico`: new logo (green timeline bar, red cut in the middle). The user accepted the preview.
 - `build_ui`: logo canvas, input path field and BROWSE in the header. INPUT MEDIA panel removed. Panels renumbered 01–04. See [[UI-Theme]].
-- Player keys: C adds the selection. Hold X + C cuts start → playhead. Hold V + C cuts playhead → end. Esc undoes the last cut. New `cut_key_range`, `cut_key_pressed`, `undo_last_cut`, `held_keys`, `cut_undo`. Removed `next_cut_mark`, `mark_cut_at_playhead`, `cancel_cut_mark`, `pending_cut_start`. See [[Player]].
+- Player keys, first version: C = add selection, hold X / V + C = cut to start / end. The user tested it: C alone did the same as V + C (after a cut the selection is "after the cut → end").
+- Player keys, final version (user request): C = mark, C again anywhere = cut between the two marks. X = cut start → playhead. V = cut playhead → end. Esc = cancel the mark, else undo the last cut. New `cut_key_action`, `cut_key_pressed`, `escape_pressed`, `undo_last_cut`, `pending_cut_mark`, `cut_undo`. Removed `next_cut_mark`, `mark_cut_at_playhead`, `cancel_cut_mark`, `pending_cut_start`. See [[Player]].
 - Quality: `QUALITY_PRESETS` High 18 / Balanced 23 / Low 28 (default Balanced). New `video_stream_info`, `estimate_output_bytes`, `format_size`, `update_size_estimate`. `EXPECTED SIZE` label in the OUTPUT panel. `export_video` did not change.
 - Tests: `tests/test_player.py` (C key and Esc undo tests), `tests/test_estimate.py` (new).
 - `README.md`: keys, usage steps, quality table with the expected size.
 
 ## Tests
-- [x] `python -m unittest -v`: 116 tests, OK, 3 expected failures (as before).
+- [x] `python -m unittest -v`: 120 tests, OK, 3 expected failures (as before).
 - [x] Syntax check (`ast.parse`): OK.
 - [x] Start test: the window opens, the header path field is 582 px wide, `get_crf` gives 23, the expected size shows `~1.6 GB` for 1 hour with 2 audio streams (default values).
-- [ ] The user checks the GUI: icon, header, keys C / X+C / V+C / Esc, size label. Result:
+- [x] The user checked the first key version: problem found (see Changes). Fixed.
+- [ ] The user checks the GUI again: icon, header, keys C / C, X, V, Esc, size label. Result:
 - [ ] [[PROC-005-Manual-Export-Test]] with each preset, and compare the real size with the estimate. Result:
 
 ## Decisions
-- [[ADR-010-Cut-Keys-Hold-X-V-And-Esc-Undo]]
+- [[ADR-010-Cut-Keys-C-Mark-X-V-And-Esc-Undo]]
 - [[ADR-011-Quality-Presets-And-Size-Estimate]]
 - [[ADR-012-Logo-And-Input-In-Header]]
 

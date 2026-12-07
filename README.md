@@ -25,9 +25,9 @@
   - `SHIFT + ←` / `SHIFT + →` — move by 1 second
 - Built-in video player with sound and subtitles (bundled mpv):
   - `SPACE` play / pause, `D` / `F` one frame back / forward
-  - `C` adds the selected START..END range as a cut
-  - Hold `X` + `C`: cut from the video start to the playhead. Hold `V` + `C`: cut from the playhead to the video end
-  - `ESC` undoes the last added cut
+  - `C` sets a mark, `C` again adds the cut between the two marks
+  - `X` cuts from the video start to the playhead, `V` cuts from the playhead to the video end
+  - `ESC` cancels a mark, or undoes the last added cut
   - A red overlay shows when the playback is inside a cut
 - Displays detected media stream information
 - Handles audio streams during export
@@ -130,7 +130,7 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
 2. Select the video file you want to process.
 3. Allow the application to analyze the media streams.
 4. Play the video in the player (`SPACE`), or use the timeline to navigate through the video.
-5. Select the start and end points on the timeline and press `C` (or ADD CUT). To remove everything before or after the playhead, hold `X` (before) or `V` (after) and press `C`. `ESC` undoes the last cut.
+5. Press `C` where an unwanted section starts and `C` again where it ends (or select the start and end points on the timeline and add the cut). To remove everything before or after the playhead, press `X` (before) or `V` (after). `ESC` undoes the last cut.
 6. Use `D` / `F` to move one frame at a time for an exact position. Cut sections show a red overlay in the player.
 7. Repeat the process for additional sections.
 8. Review the cut list.
@@ -157,10 +157,10 @@ Push a tag that starts with `v` (for example `v1.2.0`). The GitHub Actions workf
 | `SPACE` | Play / pause |
 | `F` | One frame forward |
 | `D` | One frame back |
-| `C` | Add the selected START..END range as a cut |
-| Hold `X` + `C` | Cut from the video start to the playhead |
-| Hold `V` + `C` | Cut from the playhead to the video end |
-| `ESC` | Undo the last added cut |
+| `C` | First press: mark at the playhead. Second press (anywhere): the cut between the two marks is added |
+| `X` | Cut from the video start to the playhead |
+| `V` | Cut from the playhead to the video end |
+| `ESC` | Cancel a mark. Without a mark: undo the last added cut |
 | `S` | Next subtitle track (or subtitles off) |
 | Double-click a cut | Move the player to 3 seconds before that cut |
 
