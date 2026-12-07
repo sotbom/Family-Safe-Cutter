@@ -99,9 +99,22 @@ class CutKeyActionTests(unittest.TestCase):
     def test_v_at_video_end_is_ignored(self):
         self.assertEqual(self.press("v", position=100.0), ("ignore", None))
 
-    def test_x_keeps_a_waiting_mark_value(self):
-        # X does not use the mark; the caller clears it after a cut.
-        self.assertEqual(self.press("x", 12.0), ("cut", (0.0, 30.0)))
+    def test_x_cuts_from_the_mark_to_playhead(self):
+        # Like CapCut: the mark is the left end of the cut.
+        self.assertEqual(self.press("x", 12.0), ("cut", (12.0, 30.0)))
+
+    def test_x_with_mark_right_of_playhead_cuts_to_start(self):
+        self.assertEqual(self.press("x", 50.0), ("cut", (0.0, 30.0)))
+
+    def test_v_cuts_from_playhead_to_the_mark(self):
+        self.assertEqual(self.press("v", 50.0), ("cut", (30.0, 50.0)))
+
+    def test_v_with_mark_left_of_playhead_cuts_to_end(self):
+        self.assertEqual(self.press("v", 12.0), ("cut", (30.0, 100.0)))
+
+    def test_x_or_v_on_the_mark_go_to_start_or_end(self):
+        self.assertEqual(self.press("x", 30.0), ("cut", (0.0, 30.0)))
+        self.assertEqual(self.press("v", 30.0), ("cut", (30.0, 100.0)))
 
     def test_position_is_kept_inside_the_video(self):
         self.assertEqual(self.press("x", position=250.0), ("cut", (0.0, 100.0)))

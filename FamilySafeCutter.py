@@ -78,6 +78,9 @@ RED_DARK = "#4D1820"
 
 PLAYHEAD = "#FFC04D"
 
+# Yellow line of a waiting C mark on the cut timeline.
+CUT_MARK = "#FFF04D"
+
 WHITE = "#FFFFFF"
 BLACK = "#000000"
 
@@ -1019,8 +1022,8 @@ class FamilySafeCutter:
             text=(
                 "SPACE PLAY/PAUSE  //  D / F  FRAME BACK / "
                 "FORWARD  //  C  MARK, C AGAIN = CUT  //  "
-                "X  CUT START → PLAYHEAD  //  "
-                "V  CUT PLAYHEAD → END  //  "
+                "X  CUT LEFT (TO MARK OR START)  //  "
+                "V  CUT RIGHT (TO MARK OR END)  //  "
                 "ESC  CANCEL MARK / UNDO CUT  //  S  SUBTITLES"
             ),
             foreground=TEXT_DIM,
@@ -2022,7 +2025,47 @@ class FamilySafeCutter:
             dash=(3, 3)
         )
 
+        self.draw_cut_mark()
+
         self.draw_playhead()
+
+    def draw_cut_mark(self):
+
+        """Yellow line where C was pressed (waiting mark)."""
+
+        self.timeline.delete(
+            "cut_mark"
+        )
+
+        mark = getattr(self, "pending_cut_mark", None)
+
+        if self.duration <= 0 or mark is None:
+            return
+
+        x = self.timeline_x_from_time(
+            min(mark, self.duration)
+        )
+
+        self.timeline.create_line(
+            x,
+            4,
+            x,
+            86,
+            fill=CUT_MARK,
+            width=2,
+            dash=(6, 3),
+            tags="cut_mark"
+        )
+
+        self.timeline.create_text(
+            x + 4,
+            80,
+            text="C",
+            anchor="w",
+            fill=CUT_MARK,
+            font=("Cascadia Mono", 8, "bold"),
+            tags="cut_mark"
+        )
 
     def draw_playhead(self):
 
@@ -2785,8 +2828,12 @@ class FamilySafeCutter:
         Logic of the cut keys C, X and V.
         - C, no mark      -> ("mark", position)
         - C, with a mark  -> ("cut", (first, second)), sorted
-        - X               -> ("cut", (0.0, position))
-        - V               -> ("cut", (position, duration))
+        - X               -> ("cut", (mark, position)) when the
+                             mark is left of the playhead,
+                             else ("cut", (0.0, position))
+        - V               -> ("cut", (position, mark)) when the
+                             mark is right of the playhead,
+                             else ("cut", (position, duration))
         - A range shorter than minimum -> ("ignore", pending_mark)
         The position is kept between 0 and duration.
         """
@@ -2812,11 +2859,27 @@ class FamilySafeCutter:
 
         elif key == "x":
 
-            value = (0.0, position)
+            left = 0.0
+
+            if (
+                pending_mark is not None
+                and pending_mark < position
+            ):
+                left = pending_mark
+
+            value = (left, position)
 
         else:
 
-            value = (position, duration)
+            right = duration
+
+            if (
+                pending_mark is not None
+                and pending_mark > position
+            ):
+                right = pending_mark
+
+            value = (position, right)
 
         if value[1] - value[0] < minimum:
 
@@ -3703,8 +3766,8 @@ class FamilySafeCutter:
         """
         C: 1st press sets a mark at the playhead. 2nd press
            adds the cut between the two marks (any order).
-        X: cut from the video start to the playhead.
-        V: cut from the playhead to the video end.
+        X: cut left of the playhead, to the mark or the start.
+        V: cut right of the playhead, to the mark or the end.
         """
 
         if not self.player_has_media():
@@ -3724,15 +3787,7 @@ class FamilySafeCutter:
 
             self.pending_cut_mark = value
 
-            # Show the mark as the START handle.
-            self.start_time = value
-
-            if self.end_time <= value:
-                self.end_time = self.duration
-
-            self.active_handle = "start"
-
-            self.update_handle_labels()
+            # The yellow mark line on the timeline.
             self.draw_timeline()
 
             self.status_var.set(
@@ -3759,8 +3814,10 @@ class FamilySafeCutter:
 
             return
 
-        # A cut ends a waiting C mark.
-        self.pending_cut_mark = None
+        # A cut that used the mark ends it. X or V that did
+        # not reach the mark keep it.
+        if self.pending_cut_mark in value:
+            self.pending_cut_mark = None
 
         self.start_time, self.end_time = value
 
@@ -3774,6 +3831,8 @@ class FamilySafeCutter:
         if self.pending_cut_mark is not None:
 
             self.pending_cut_mark = None
+
+            self.draw_timeline()
 
             self.status_var.set(
                 "CUT MARK CANCELLED"
