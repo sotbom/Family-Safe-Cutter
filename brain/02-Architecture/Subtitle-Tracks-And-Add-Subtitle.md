@@ -67,6 +67,7 @@ See [[ADR-017-Add-Subtitle-To-Cut-Video]].
 - The file has many tracks, for example English and English SDH (SDH has extra text such as "[door opens]"). If the player selects a different track, you see different words. Before version 2.3, all exported tracks had the language `und` and no name. So a player could not tell them apart and could select a different track each time.
 - Some players make their own subtitles from the sound (speech recognition, "AI subtitles"). PotPlayer has this function (real-time subtitles). Windows 11 Live Captions does this too. This text can change between plays, because it is a new guess each time. It is not the text in the file.
 - What to do: in PotPlayer, open the subtitle menu and select the track by name (for example "English" or "SDH"). Make sure that the real-time (AI) subtitle function is off.
+- Confirmed on 2026-12-07: PotPlayer showed its AI subtitles, also for the original video. All 33 tracks of the user's export were identical to the retimed original tracks (word for word). After the user selected the ENG track in PotPlayer, the subtitles were correct.
 
 ## 5. Limits
 - A video that was exported before 2.3 has no cut list. ADD SUBTITLE cannot use it.
