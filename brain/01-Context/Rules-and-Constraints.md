@@ -49,6 +49,13 @@ Subtitle input N has the map `N:0`. The source video is input `0`.
 - The user uses GitHub Desktop, VS Code and Obsidian on Windows.
 - Keep the "hacker terminal" UI style. See [[UI-Theme]].
 
-## 7. Repository hygiene
+## 7. Versions and tags
+See [[ADR-013-Local-Tags-For-Development-Versions]].
+1. Each finished development step raises `APP_VERSION` by 0.1 (2.1, 2.2 …).
+2. Each development version gets a local, lightweight tag: `git tag v2.1`. Do not push it.
+3. Only a major release gets a pushed tag: the last development version (for example 2.6) becomes `3.0`, with the tag `v3.0`.
+4. `release.yml` starts only for tags `vN.0`.
+
+## 8. Repository hygiene
 - Do not commit videos, `build/`, `dist/`, or `.family_safe_*` folders.
 - FFmpeg and mpv binaries stay in Git LFS. See [[ADR-003-Bundle-FFmpeg-With-Git-LFS]] and [[ADR-007-Bundle-mpv-For-In-App-Playback]].

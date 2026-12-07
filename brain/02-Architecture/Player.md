@@ -1,13 +1,13 @@
 ---
 type: architecture
 status: active
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [architecture, player, preview]
 ---
 
 # Player (B-27)
 
-The bundled mpv player shows the source video, with sound and subtitles, in `[ 02 // PLAYER ]`. Decision: [[ADR-007-Bundle-mpv-For-In-App-Playback]].
+The bundled mpv player shows the source video, with sound and subtitles, in `[ 01 // PLAYER ]`. Decision: [[ADR-007-Bundle-mpv-For-In-App-Playback]].
 
 ## 1. Start and stop
 1. `__init__` calls `start_player` 300 ms after the window shows (mpv needs the window id).
@@ -32,11 +32,18 @@ Only `player_ipc_loop` reads and writes the pipe. See [[Threading-and-UI-Queue]]
 |---|---|---|
 | Space | `toggle_play` | `cycle pause` |
 | F / D | `step_frame` | Pause, then exact seek to the next / previous frame time (`frame_step_target`, grid `n / fps`). Quick presses add up from the last target. |
-| C | `mark_cut_at_playhead` | 1st press: START = playhead. 2nd press: END = playhead, then `add_current_cut`. |
-| Esc | `cancel_cut_mark` | Cancel a START from C. |
+| C | `cut_key_pressed("c")` | 1st press: mark at the playhead (`pending_cut_mark`). The timeline shows a yellow dashed line (`draw_cut_mark`, color `CUT_MARK`). 2nd press anywhere: adds the cut between the mark and the playhead, in any order (`add_current_cut`). |
+| X | `cut_key_pressed("x")` | Adds a cut left of the playhead: from the mark, when the mark is left of the playhead, else from 0. |
+| V | `cut_key_pressed("v")` | Adds a cut right of the playhead: to the mark, when the mark is right of the playhead, else to the video end. |
+| Esc | `escape_pressed` | Cancels a waiting mark. Else `undo_last_cut`: puts back the cut list from before the last added cut (`cut_undo`). |
 | S | `cycle_subtitles` | Next subtitle track, or off. |
 | Double-click on a cut | `jump_to_selected_cut` | Pause, seek to 3 s (`JUMP_BEFORE_CUT`) before the cut. |
 | Left / Right (timeline) | `keyboard_move` | Move the active handle (as before). The player seeks to it. |
+
+C key rules ([[ADR-010-Cut-Keys-C-Mark-X-V-And-Esc-Undo]]):
+- `cut_key_action` (pure, unit-tested) gives the result: mark, cut or ignore. A range shorter than 0.01 s gives no cut, and the status bar shows a message.
+- A cut that uses the mark ends it. An X or V cut that does not use the mark keeps it. Esc, new media and the export clear the mark.
+- `cut_undo` holds the cut list before each add. New media, REMOVE SELECTED and CLEAR ALL clear it.
 
 Why not mpv `frame-back-step`: it is slow, and mpv drops quick key presses (test: 5 quick D presses gave 3 frames).
 

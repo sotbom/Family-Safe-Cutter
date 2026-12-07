@@ -1,7 +1,7 @@
 ---
 type: architecture
 status: active
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [architecture, ui]
 ---
 
@@ -24,16 +24,17 @@ Style: minimal "hacker terminal". Dark green background, bright green accents, m
 | RED | `#FF5264` | Cuts, END handle, errors |
 | RED_DARK | `#4D1820` | Cut fill |
 | PLAYHEAD | `#FFC04D` | Player position (timeline line, PLAYHEAD text) (B-27) |
+| CUT_MARK | `#FFF04D` | Yellow dashed line on the timeline where C was pressed (waiting mark) |
 
 Font: Cascadia Mono. Styles are in `build_style`.
 
 ## 2. Panels (top to bottom)
-1. `[ 01 // INPUT MEDIA ]`
-2. `[ 02 // PLAYER ]` (mpv video, PLAYHEAD text, key help line; red overlay inside a cut)
-3. `[ 03 // CUT TIMELINE ]`
-4. `[ 04 // CUTS ]` (REMOVE SELECTED, CLEAR ALL; double-click a cut = player to 3 s before it)
+1. Header: logo, `FAMILY-SAFE CUTTER // V2.0`, input path field (it fills the free width), BROWSE at the right. There is no INPUT MEDIA panel ([[ADR-012-Logo-And-Input-In-Header]]).
+2. `[ 01 // PLAYER ]` (mpv video, PLAYHEAD text, key help line; red overlay inside a cut)
+3. `[ 02 // CUT TIMELINE ]`
+4. `[ 03 // CUTS ]` (REMOVE SELECTED, CLEAR ALL; double-click a cut = player to 3 s before it)
 5. `[ MEDIA STREAMS ]`
-6. `[ 05 // OUTPUT ]` (output path, quality)
+6. `[ 04 // OUTPUT ]` (output path, quality preset High / Balanced / Low, `EXPECTED SIZE // ~N MB (ESTIMATE)`)
 7. Export information line
 8. Status bar: progress, status, FFMPEG / FFPROBE / MPV status, EXPORT, OPEN FOLDER, CANCEL. OPEN FOLDER is disabled until an export is complete (B-11).
 
@@ -41,3 +42,9 @@ Window: 1180 wide. Height: screen height − 70 px, 680 to 980 px (`window_layou
 
 ## 3. Red cut overlay (B-27)
 When the playhead is inside a cut, mpv draws a transparent red box (`&H3C3CFF&`, alpha `&HA0&`), a red border, and the text `CUT NN // start → end`. It is only on the screen. It is not in the output video.
+
+## 4. Logo and app icon
+The mark is a green bar (the video timeline) with a red section in the middle (the cut). The bar has a gap on each side of the red section. Colors: `GREEN`, `RED`, tile `BG` with a `BORDER` edge.
+- `icon.ico`: 16, 24, 32, 48, 64, 128 and 256 px (PNG entries). The window (`iconbitmap`) and PyInstaller (`--icon`, `--add-data`) use it.
+- `tools/make_icon.py` makes `icon.ico` and `tools/icon-preview.png` (standard library only). Run `python tools/make_icon.py` from the repository folder. The app does not run this script.
+- The header draws the same mark on a small `tk.Canvas` (three rectangles). It needs no image file.

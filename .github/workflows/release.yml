@@ -1,6 +1,9 @@
 name: FamilySafeCutter Windows Release
 
-# Push a tag "v*" (for example v2.0) to make a GitHub Release.
+# Push a major-version tag "vN.0" (for example v3.0) to make a GitHub
+# Release. Development versions (v2.1, v2.2 ...) are tagged only
+# locally and are never released (ADR-013). This filter also stops
+# a development tag that was pushed by mistake.
 #   1. "build" job: runs build.yml (tests + exe + zip).
 #   2. "release" job: downloads the zip and makes the GitHub Release.
 #
@@ -9,7 +12,7 @@ name: FamilySafeCutter Windows Release
 on:
   push:
     tags:
-      - "v*"
+      - "v[0-9]+.0"
 
   workflow_dispatch:
 

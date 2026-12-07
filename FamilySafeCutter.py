@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox
 
 # The one place for the version number. The window title and the
 # header label both use it.
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 APP_TITLE = f"FAMILY-SAFE CUTTER - V{APP_VERSION}"
 
 SUPPORTED_VIDEO_TYPES = (
@@ -27,6 +27,39 @@ JUMP_BEFORE_CUT = 3.0
 # PLAYER (B-27): how often the player thread asks mpv for the
 # playback position, in seconds.
 PLAYER_POLL_INTERVAL = 0.04
+
+# EXPORT: encoding quality presets -> libx264 CRF value.
+# Lower CRF = better picture and a bigger file.
+QUALITY_PRESETS = {
+    "High": 18,
+    "Balanced": 23,
+    "Low": 28
+}
+
+DEFAULT_QUALITY = "Balanced"
+
+# EXPECTED SIZE: estimated video bits per pixel for each CRF
+# (libx264, preset medium), and the largest part of the
+# source video bitrate that the new video can use.
+# A new encode of an already compressed source is bigger at
+# CRF 18 than the source. Measured with
+# tools/check_size_estimate.py on 720p web video (B-37):
+# CRF 18 = 1.56-1.66 x, CRF 23 = 0.93-1.0 x,
+# CRF 28 = 0.56-0.61 x the source video bitrate.
+SIZE_BITS_PER_PIXEL = {
+    18: 0.10,
+    23: 0.06,
+    28: 0.035
+}
+
+SIZE_SOURCE_CAP = {
+    18: 1.6,
+    23: 0.95,
+    28: 0.58
+}
+
+# The export encodes each audio stream as AAC 320 kbit/s.
+EXPORT_AUDIO_KBPS = 320
 
 
 # ============================================================
@@ -49,6 +82,9 @@ RED = "#FF5264"
 RED_DARK = "#4D1820"
 
 PLAYHEAD = "#FFC04D"
+
+# Yellow line of a waiting C mark on the cut timeline.
+CUT_MARK = "#FFF04D"
 
 WHITE = "#FFFFFF"
 BLACK = "#000000"
@@ -158,8 +194,11 @@ class FamilySafeCutter:
         # (to free memory). None = nothing to reload.
         self.player_resume_position = None
 
-        # First C press: the cut start, until the second C.
-        self.pending_cut_start = None
+        # First C press: the cut mark, until the second C.
+        self.pending_cut_mark = None
+
+        # Cut lists before each added cut, for ESC (undo).
+        self.cut_undo = []
 
         # Cut number that the red overlay shows now.
         self.overlay_cut = None
@@ -688,7 +727,11 @@ class FamilySafeCutter:
         self.output_var = tk.StringVar()
 
         self.quality_var = tk.StringVar(
-            value="Very High"
+            value=DEFAULT_QUALITY
+        )
+
+        self.size_estimate_var = tk.StringVar(
+            value="EXPECTED SIZE // --"
         )
 
         self.export_info_var = tk.StringVar(
@@ -721,6 +764,40 @@ class FamilySafeCutter:
             fill="x"
         )
 
+        # Logo: the same mark as icon.ico (tools/make_icon.py).
+        # A green timeline bar with a red cut in the middle.
+        logo = tk.Canvas(
+            header,
+            width=46,
+            height=26,
+            background=BG,
+            highlightthickness=0,
+            borderwidth=0
+        )
+
+        logo.create_rectangle(
+            2, 9, 15, 17,
+            fill=GREEN,
+            outline=""
+        )
+
+        logo.create_rectangle(
+            19, 3, 28, 23,
+            fill=RED,
+            outline=""
+        )
+
+        logo.create_rectangle(
+            32, 9, 45, 17,
+            fill=GREEN,
+            outline=""
+        )
+
+        logo.pack(
+            side="left",
+            padx=(0, 12)
+        )
+
         ttk.Label(
             header,
             text="FAMILY-SAFE CUTTER",
@@ -737,6 +814,28 @@ class FamilySafeCutter:
             side="left",
             padx=(5, 0),
             pady=(7, 0)
+        )
+
+        # Input media: path field and BROWSE in the header row.
+        ttk.Button(
+            header,
+            text="BROWSE",
+            command=self.choose_input
+        ).pack(
+            side="right",
+            padx=(10, 0)
+        )
+
+        self.input_entry = ttk.Entry(
+            header,
+            state="readonly"
+        )
+
+        self.input_entry.pack(
+            side="left",
+            fill="x",
+            expand=True,
+            padx=(30, 0)
         )
 
         # ----------------------------------------------------
@@ -824,48 +923,12 @@ class FamilySafeCutter:
         )
 
         # ====================================================
-        # INPUT
-        # ====================================================
-
-        input_frame = ttk.LabelFrame(
-            content,
-            text="[ 01 // INPUT MEDIA ]",
-            style="Section.TLabelframe",
-            padding=12
-        )
-
-        input_frame.pack(
-            fill="x",
-            pady=6
-        )
-
-        self.input_entry = ttk.Entry(
-            input_frame,
-            state="readonly"
-        )
-
-        self.input_entry.pack(
-            side="left",
-            fill="x",
-            expand=True
-        )
-
-        ttk.Button(
-            input_frame,
-            text="BROWSE",
-            command=self.choose_input
-        ).pack(
-            side="left",
-            padx=(10, 0)
-        )
-
-        # ====================================================
         # PREVIEW
         # ====================================================
 
         preview_frame = ttk.LabelFrame(
             content,
-            text="[ 02 // PLAYER ]",
+            text="[ 01 // PLAYER ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -962,9 +1025,11 @@ class FamilySafeCutter:
         ttk.Label(
             preview_frame,
             text=(
-                "SPACE PLAY/PAUSE  //  D / F  ONE FRAME "
-                "BACK / FORWARD  //  C  CUT START, C AGAIN "
-                "CUT END  //  ESC  CANCEL  //  S  SUBTITLES"
+                "SPACE PLAY/PAUSE  //  D / F  FRAME BACK / "
+                "FORWARD  //  C  MARK, C AGAIN = CUT  //  "
+                "X  CUT LEFT (TO MARK OR START)  //  "
+                "V  CUT RIGHT (TO MARK OR END)  //  "
+                "ESC  CANCEL MARK / UNDO CUT  //  S  SUBTITLES"
             ),
             foreground=TEXT_DIM,
             font=("Cascadia Mono", 8)
@@ -979,7 +1044,7 @@ class FamilySafeCutter:
 
         timeline_frame = ttk.LabelFrame(
             content,
-            text="[ 03 // CUT TIMELINE ]",
+            text="[ 02 // CUT TIMELINE ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -1119,7 +1184,7 @@ class FamilySafeCutter:
 
         cuts_frame = ttk.LabelFrame(
             content,
-            text="[ 04 // CUTS ]",
+            text="[ 03 // CUTS ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -1239,7 +1304,7 @@ class FamilySafeCutter:
 
         output_frame = ttk.LabelFrame(
             content,
-            text="[ 05 // OUTPUT ]",
+            text="[ 04 // OUTPUT ]",
             style="Section.TLabelframe",
             padding=12
         )
@@ -1285,19 +1350,31 @@ class FamilySafeCutter:
             side="left"
         )
 
-        ttk.Combobox(
+        quality_box = ttk.Combobox(
             settings,
             textvariable=self.quality_var,
-            values=[
-                "Very High",
-                "High",
-                "Balanced"
-            ],
+            values=list(QUALITY_PRESETS),
             state="readonly",
-            width=16
-        ).pack(
+            width=12
+        )
+
+        quality_box.pack(
             side="left",
             padx=10
+        )
+
+        quality_box.bind(
+            "<<ComboboxSelected>>",
+            lambda event: self.update_size_estimate()
+        )
+
+        ttk.Label(
+            settings,
+            textvariable=self.size_estimate_var,
+            foreground=TEXT_DIM
+        ).pack(
+            side="left",
+            padx=(10, 0)
         )
 
         # ====================================================
@@ -1521,7 +1598,8 @@ class FamilySafeCutter:
             "READING MEDIA..."
         )
 
-        self.pending_cut_start = None
+        self.cut_undo.clear()
+        self.pending_cut_mark = None
         self.player_position = None
 
         if self.player_ready:
@@ -1654,6 +1732,10 @@ class FamilySafeCutter:
                 s for s in streams
                 if s.get("codec_type") == "attachment"
             ]
+
+            self.video_info = self.video_stream_info(
+                info
+            )
 
             self.duration = duration
 
@@ -1948,7 +2030,47 @@ class FamilySafeCutter:
             dash=(3, 3)
         )
 
+        self.draw_cut_mark()
+
         self.draw_playhead()
+
+    def draw_cut_mark(self):
+
+        """Yellow line where C was pressed (waiting mark)."""
+
+        self.timeline.delete(
+            "cut_mark"
+        )
+
+        mark = getattr(self, "pending_cut_mark", None)
+
+        if self.duration <= 0 or mark is None:
+            return
+
+        x = self.timeline_x_from_time(
+            min(mark, self.duration)
+        )
+
+        self.timeline.create_line(
+            x,
+            4,
+            x,
+            86,
+            fill=CUT_MARK,
+            width=2,
+            dash=(6, 3),
+            tags="cut_mark"
+        )
+
+        self.timeline.create_text(
+            x + 4,
+            80,
+            text="C",
+            anchor="w",
+            fill=CUT_MARK,
+            font=("Cascadia Mono", 8, "bold"),
+            tags="cut_mark"
+        )
 
     def draw_playhead(self):
 
@@ -2442,6 +2564,11 @@ class FamilySafeCutter:
 
             return
 
+        # ESC (undo) puts this list back.
+        self.cut_undo.append(
+            list(self.cuts)
+        )
+
         self.cuts.append(
             (
                 self.start_time,
@@ -2517,6 +2644,9 @@ class FamilySafeCutter:
         self.overlay_dirty = True
         self.update_cut_overlay()
 
+        # The kept duration changed: so did the expected size.
+        self.update_size_estimate()
+
     def remove_selected_cut(self):
 
         selected = list(
@@ -2529,6 +2659,8 @@ class FamilySafeCutter:
         for index in reversed(selected):
 
             del self.cuts[index]
+
+        self.cut_undo.clear()
 
         self.refresh_cut_list()
         self.draw_timeline()
@@ -2551,6 +2683,8 @@ class FamilySafeCutter:
             return
 
         self.cuts.clear()
+
+        self.cut_undo.clear()
 
         self.refresh_cut_list()
         self.draw_timeline()
@@ -2687,39 +2821,81 @@ class FamilySafeCutter:
         ]
 
     @staticmethod
-    def next_cut_mark(
-        pending_start,
+    def cut_key_action(
+        key,
+        pending_mark,
         position,
+        duration,
         minimum=0.01
     ):
 
         """
-        Logic of the C key.
-        - No START yet        -> ("start", position)
-        - START, later END    -> ("cut", (start, end))
-        - END not after START -> ("ignore", pending_start)
+        Logic of the cut keys C, X and V.
+        - C, no mark      -> ("mark", position)
+        - C, with a mark  -> ("cut", (first, second)), sorted
+        - X               -> ("cut", (mark, position)) when the
+                             mark is left of the playhead,
+                             else ("cut", (0.0, position))
+        - V               -> ("cut", (position, mark)) when the
+                             mark is right of the playhead,
+                             else ("cut", (position, duration))
+        - A range shorter than minimum -> ("ignore", pending_mark)
+        The position is kept between 0 and duration.
         """
 
-        if pending_start is None:
+        position = min(
+            max(0.0, position),
+            duration
+        )
 
-            return (
-                "start",
-                position
-            )
+        if key == "c":
 
-        if position - pending_start >= minimum:
+            if pending_mark is None:
 
-            return (
-                "cut",
-                (
-                    pending_start,
+                return (
+                    "mark",
                     position
                 )
+
+            value = (
+                min(pending_mark, position),
+                max(pending_mark, position)
+            )
+
+        elif key == "x":
+
+            left = 0.0
+
+            if (
+                pending_mark is not None
+                and pending_mark < position
+            ):
+                left = pending_mark
+
+            value = (left, position)
+
+        else:
+
+            right = duration
+
+            if (
+                pending_mark is not None
+                and pending_mark > position
+            ):
+                right = pending_mark
+
+            value = (position, right)
+
+        if value[1] - value[0] < minimum:
+
+            return (
+                "ignore",
+                pending_mark
             )
 
         return (
-            "ignore",
-            pending_start
+            "cut",
+            value
         )
 
     @staticmethod
@@ -3206,7 +3382,7 @@ class FamilySafeCutter:
             self.duration
         )
 
-        self.pending_cut_start = None
+        self.pending_cut_mark = None
 
         self.overlay_cut = None
         self.overlay_dirty = True
@@ -3495,11 +3671,15 @@ class FamilySafeCutter:
             "<KeyPress-F>": lambda: self.step_frame(True),
             "<KeyPress-d>": lambda: self.step_frame(False),
             "<KeyPress-D>": lambda: self.step_frame(False),
-            "<KeyPress-c>": self.mark_cut_at_playhead,
-            "<KeyPress-C>": self.mark_cut_at_playhead,
+            "<KeyPress-c>": lambda: self.cut_key_pressed("c"),
+            "<KeyPress-C>": lambda: self.cut_key_pressed("c"),
+            "<KeyPress-x>": lambda: self.cut_key_pressed("x"),
+            "<KeyPress-X>": lambda: self.cut_key_pressed("x"),
+            "<KeyPress-v>": lambda: self.cut_key_pressed("v"),
+            "<KeyPress-V>": lambda: self.cut_key_pressed("v"),
             "<KeyPress-s>": self.cycle_subtitles,
             "<KeyPress-S>": self.cycle_subtitles,
-            "<Escape>": self.cancel_cut_mark
+            "<Escape>": self.escape_pressed
         }
 
         for sequence, action in actions.items():
@@ -3586,7 +3766,14 @@ class FamilySafeCutter:
             "SUBTITLES // NEXT TRACK (OR OFF)"
         )
 
-    def mark_cut_at_playhead(self):
+    def cut_key_pressed(self, key):
+
+        """
+        C: 1st press sets a mark at the playhead. 2nd press
+           adds the cut between the two marks (any order).
+        X: cut left of the playhead, to the mark or the start.
+        V: cut right of the playhead, to the mark or the end.
+        """
 
         if not self.player_has_media():
             return
@@ -3594,66 +3781,91 @@ class FamilySafeCutter:
         if self.player_position is None:
             return
 
-        position = min(
-            max(0.0, self.player_position),
+        action, value = self.cut_key_action(
+            key,
+            self.pending_cut_mark,
+            self.player_position,
             self.duration
         )
 
-        action, value = self.next_cut_mark(
-            self.pending_cut_start,
-            position
-        )
+        if action == "mark":
 
-        if action == "start":
+            self.pending_cut_mark = value
 
-            self.pending_cut_start = value
-
-            self.start_time = value
-
-            if self.end_time <= value:
-
-                self.end_time = self.duration
-
-            self.active_handle = "start"
-
-            self.update_handle_labels()
+            # The yellow mark line on the timeline.
             self.draw_timeline()
 
             self.status_var.set(
-                "CUT START // "
+                "CUT MARK // "
                 f"{self.format_time(value)}"
-                " // PRESS C AT THE END (ESC = CANCEL)"
+                " // PRESS C AT THE OTHER END (ESC = CANCEL)"
             )
 
-        elif action == "cut":
-
-            start, end = value
-
-            self.pending_cut_start = None
-
-            self.start_time = start
-            self.end_time = end
-
-            # Same checks and list update as ADD CUT.
-            self.add_current_cut()
-
-        else:
-
-            self.status_var.set(
-                "CUT END MUST BE AFTER CUT START "
-                f"({self.format_time(value)}) "
-                "// ESC = CANCEL"
-            )
-
-    def cancel_cut_mark(self):
-
-        if self.pending_cut_start is None:
             return
 
-        self.pending_cut_start = None
+        if action == "ignore":
+
+            if key == "c":
+                message = (
+                    "MOVE THE PLAYHEAD AWAY FROM THE MARK, "
+                    "THEN PRESS C // ESC = CANCEL"
+                )
+            elif key == "x":
+                message = "NO CUT // THE PLAYHEAD IS AT THE START"
+            else:
+                message = "NO CUT // THE PLAYHEAD IS AT THE END"
+
+            self.status_var.set(message)
+
+            return
+
+        # A cut that used the mark ends it. X or V that did
+        # not reach the mark keep it.
+        if self.pending_cut_mark in value:
+            self.pending_cut_mark = None
+
+        self.start_time, self.end_time = value
+
+        # Same checks and list update as ADD CUT.
+        self.add_current_cut()
+
+    def escape_pressed(self):
+
+        """ESC: cancel a waiting C mark, else undo the last cut."""
+
+        if self.pending_cut_mark is not None:
+
+            self.pending_cut_mark = None
+
+            self.draw_timeline()
+
+            self.status_var.set(
+                "CUT MARK CANCELLED"
+            )
+
+            return
+
+        self.undo_last_cut()
+
+    def undo_last_cut(self):
+
+        """ESC: remove the cut that was added last."""
+
+        if not self.cut_undo:
+
+            self.status_var.set(
+                "NOTHING TO UNDO"
+            )
+
+            return
+
+        self.cuts = self.cut_undo.pop()
+
+        self.refresh_cut_list()
+        self.draw_timeline()
 
         self.status_var.set(
-            "CUT MARK CANCELLED"
+            "LAST CUT UNDONE"
         )
 
     def jump_to_selected_cut(self):
@@ -3703,15 +3915,185 @@ class FamilySafeCutter:
 
     def get_crf(self):
 
-        quality = self.quality_var.get()
+        return str(
+            QUALITY_PRESETS.get(
+                self.quality_var.get(),
+                QUALITY_PRESETS[DEFAULT_QUALITY]
+            )
+        )
 
-        if quality == "Very High":
-            return "16"
+    @staticmethod
+    def video_stream_info(info):
 
-        if quality == "High":
-            return "18"
+        """
+        From ffprobe JSON: width, height, fps and the video
+        bitrate in kbit/s of the first video stream.
+        A value is None when ffprobe does not give it.
+        """
 
-        return "20"
+        streams = info.get("streams", [])
+
+        video = next(
+            (
+                s for s in streams
+                if s.get("codec_type") == "video"
+                and not s.get(
+                    "disposition", {}
+                ).get("attached_pic")
+            ),
+            {}
+        )
+
+        def number(value):
+
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                return None
+
+            return value if value > 0 else None
+
+        fps = None
+        rate = str(video.get("avg_frame_rate") or "")
+
+        if "/" in rate:
+
+            top, bottom = rate.split("/", 1)
+            top, bottom = number(top), number(bottom)
+
+            if top and bottom:
+                fps = top / bottom
+
+        else:
+
+            fps = number(rate)
+
+        kbps = number(video.get("bit_rate"))
+
+        if kbps is None:
+
+            # MKV files often have only the total bitrate.
+            total = number(
+                info.get("format", {}).get("bit_rate")
+            )
+
+            if total:
+
+                audio = sum(
+                    number(s.get("bit_rate")) or 0
+                    for s in streams
+                    if s.get("codec_type") == "audio"
+                )
+
+                kbps = total - audio if total > audio else None
+
+        return {
+            "width": number(video.get("width")),
+            "height": number(video.get("height")),
+            "fps": fps,
+            "video_kbps": kbps / 1000 if kbps else None
+        }
+
+    @staticmethod
+    def estimate_output_bytes(
+        kept_seconds,
+        crf,
+        audio_streams,
+        width=None,
+        height=None,
+        fps=None,
+        source_video_kbps=None
+    ):
+
+        """
+        Expected size of the exported file in bytes. It is an
+        estimate: the real size depends on the picture.
+        Video: pixels per second x bits per pixel for the CRF,
+        not more than a part of the source video bitrate.
+        Audio: AAC 320 kbit/s for each audio stream.
+        Missing values: 1920 x 1080 at 25 fps.
+        """
+
+        if kept_seconds <= 0:
+            return 0
+
+        crf = int(crf)
+
+        width = width or 1920
+        height = height or 1080
+        fps = fps or 25.0
+
+        video_kbps = (
+            width * height * fps
+            * SIZE_BITS_PER_PIXEL.get(crf, 0.06)
+            / 1000
+        )
+
+        if source_video_kbps:
+
+            video_kbps = min(
+                video_kbps,
+                source_video_kbps
+                * SIZE_SOURCE_CAP.get(crf, 0.95)
+            )
+
+        audio_kbps = EXPORT_AUDIO_KBPS * max(0, audio_streams)
+
+        # About 1 % for the container (MKV / MP4).
+        total_kbps = (video_kbps + audio_kbps) * 1.01
+
+        return int(
+            total_kbps * 1000 / 8 * kept_seconds
+        )
+
+    @staticmethod
+    def format_size(size_bytes):
+
+        """Short size text: "~850 MB" or "~2.4 GB"."""
+
+        megabytes = size_bytes / (1024 * 1024)
+
+        if megabytes >= 1024:
+            return f"~{megabytes / 1024:.1f} GB"
+
+        return f"~{max(1, round(megabytes))} MB"
+
+    def update_size_estimate(self):
+
+        """Show the expected size of the export (UI thread)."""
+
+        if not hasattr(self, "size_estimate_var"):
+            return
+
+        if self.duration <= 0:
+
+            self.size_estimate_var.set(
+                "EXPECTED SIZE // --"
+            )
+
+            return
+
+        kept = sum(
+            end - start
+            for start, end in self.calculate_kept_segments()
+        )
+
+        info = getattr(self, "video_info", None) or {}
+
+        size = self.estimate_output_bytes(
+            kept,
+            self.get_crf(),
+            len(self.audio_streams),
+            info.get("width"),
+            info.get("height"),
+            info.get("fps"),
+            info.get("video_kbps")
+        )
+
+        self.size_estimate_var.set(
+            "EXPECTED SIZE // "
+            f"{self.format_size(size)} (ESTIMATE)"
+        )
 
     @staticmethod
     def is_mp4_family_output(path):
@@ -5142,6 +5524,8 @@ class FamilySafeCutter:
                     self.status_var.set(
                         "MEDIA LOADED // READY"
                     )
+
+                    self.update_size_estimate()
 
                     if self.player_ready:
 

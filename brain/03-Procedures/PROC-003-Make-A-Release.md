@@ -2,23 +2,23 @@
 type: procedure
 id: PROC-003
 status: active
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [procedure, release]
 ---
 
 # PROC-003 — Make a release
 
 ## Applicability
-Use this procedure to publish a new Windows exe on GitHub.
+Use this procedure to publish a new Windows exe on GitHub. Only major versions (`3.0`, `4.0` …) are released. Development versions (2.1, 2.2 …) get only a local tag (section D). See [[ADR-013-Local-Tags-For-Development-Versions]].
 The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-Build-Workflow-For-Each-Change]].
 
 ## Procedure
 > [!warning] Do the full test in [[PROC-005-Manual-Export-Test]] before a release.
 
 ### A. Prepare the release (on a branch)
-1. Make a branch, for example `release/2.1`.
-2. Change `APP_VERSION` in `FamilySafeCutter.py` to the new version (for example `"2.1"`). The window title and the header label use this value.
-3. Change `.github/RELEASE_NOTES.md`: write the new version and the changes since the last release.
+1. Make a branch, for example `release/3.0`.
+2. Change `APP_VERSION` in `FamilySafeCutter.py` to the new major version (for example `"3.0"`). The window title and the header label use this value.
+3. Change `.github/RELEASE_NOTES.md`: remove the "Draft" note. Make sure that it lists the changes of all development versions since the last release.
 4. Commit. In GitHub Desktop, select **Publish branch** (or **Push origin**).
 5. Select **Create Pull Request**. On GitHub, wait for the check **FamilySafeCutter Build** to show a green tick (unit tests only, about 15 seconds).
    If the check is red, open **Details** and read the failed step.
@@ -28,7 +28,7 @@ The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-
 ### B. Make the tag
 1. In GitHub Desktop, open the **History** tab on `main`.
 2. Right-click the newest commit (the merge commit). Select **Create Tag...**.
-3. Type the tag name, for example `v2.1`. The name must start with `v`. Select **Create Tag**.
+3. Type the tag name, for example `v3.0`. The name must be `vN.0`: `release.yml` starts only for `v[0-9]+.0`. Select **Create Tag**.
 4. Select **Push origin**. GitHub Desktop pushes the tag together with the branch.
 
 ### C. Check the release
@@ -40,11 +40,21 @@ The workflows are described in [[FFmpeg-Discovery-and-Packaging]] and [[ADR-008-
 6. Update [[Current-State]].
 
 ## Alternative (terminal)
-1. Type `git tag v2.1` on the updated `main`.
-2. Type `git push origin v2.1`.
+1. Type `git tag v3.0` on the updated `main`.
+2. Type `git push origin v3.0`.
 
 > [!note] Do not use "Draft a new release" on the GitHub web page.
 > The release workflow makes the release itself. A second release made by hand can conflict with it.
+
+## D. Development version (local tag only)
+Do these steps at the end of each development step (for example 2.1).
+1. Change `APP_VERSION` to the next development version (for example `"2.2"`).
+2. Add the changes to `.github/RELEASE_NOTES.md` under `### New in 2.2`.
+3. Commit.
+4. In a terminal in the repository folder, type `git tag v2.2`. This is a lightweight tag.
+> [!warning] Do not push the tag, and do not use **Create Tag...** in GitHub Desktop for it.
+> GitHub Desktop pushes the tags that it makes. A development tag on GitHub is not a release, but it is not wanted there.
+5. Type `git tag -l` to see all versions.
 
 ## Test build without a release
 A pull request or a push to `main` runs only the unit tests. It does not build the exe ([[ADR-009-Build-Exe-Only-For-Releases]]).
