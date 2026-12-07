@@ -67,40 +67,46 @@ class CoalesceCommandsTests(unittest.TestCase):
         self.assertEqual(self.coalesce([]), [])
 
 
-class CutKeyRangeTests(unittest.TestCase):
+class CutKeyActionTests(unittest.TestCase):
 
-    def run_key(self, held, position=30.0):
-        return FamilySafeCutter.cut_key_range(
-            set(held), position, 100.0, 10.0, 20.0
-        )
+    def press(self, key, pending=None, position=30.0):
+        return FamilySafeCutter.cut_key_action(key, pending, position, 100.0)
 
-    def test_c_alone_adds_the_selection(self):
-        self.assertEqual(self.run_key(""), ("selection", (10.0, 20.0)))
+    def test_first_c_sets_a_mark(self):
+        self.assertEqual(self.press("c"), ("mark", 30.0))
 
-    def test_x_c_cuts_from_start_to_playhead(self):
-        self.assertEqual(self.run_key("x"), ("left", (0.0, 30.0)))
+    def test_second_c_makes_the_cut(self):
+        self.assertEqual(self.press("c", 12.5, 30.0), ("cut", (12.5, 30.0)))
 
-    def test_v_c_cuts_from_playhead_to_end(self):
-        self.assertEqual(self.run_key("v"), ("right", (30.0, 100.0)))
+    def test_second_c_before_the_mark_also_works(self):
+        self.assertEqual(self.press("c", 50.0, 30.0), ("cut", (30.0, 50.0)))
 
-    def test_x_and_v_together_are_ignored(self):
-        self.assertEqual(self.run_key("xv"), ("ignore", None))
+    def test_second_c_on_the_mark_is_ignored(self):
+        self.assertEqual(self.press("c", 30.0, 30.0), ("ignore", 30.0))
+
+    def test_mark_at_zero_is_a_real_mark(self):
+        self.assertEqual(self.press("c", 0.0, 1.0), ("cut", (0.0, 1.0)))
+
+    def test_x_cuts_from_start_to_playhead(self):
+        self.assertEqual(self.press("x"), ("cut", (0.0, 30.0)))
+
+    def test_v_cuts_from_playhead_to_end(self):
+        self.assertEqual(self.press("v"), ("cut", (30.0, 100.0)))
 
     def test_x_at_video_start_is_ignored(self):
-        self.assertEqual(self.run_key("x", 0.0), ("ignore", None))
+        self.assertEqual(self.press("x", position=0.0), ("ignore", None))
 
     def test_v_at_video_end_is_ignored(self):
-        self.assertEqual(self.run_key("v", 100.0), ("ignore", None))
+        self.assertEqual(self.press("v", position=100.0), ("ignore", None))
+
+    def test_x_keeps_a_waiting_mark_value(self):
+        # X does not use the mark; the caller clears it after a cut.
+        self.assertEqual(self.press("x", 12.0), ("cut", (0.0, 30.0)))
 
     def test_position_is_kept_inside_the_video(self):
-        self.assertEqual(self.run_key("x", 250.0), ("left", (0.0, 100.0)))
-        self.assertEqual(self.run_key("v", -5.0), ("right", (0.0, 100.0)))
-
-    def test_empty_selection_is_ignored(self):
-        self.assertEqual(
-            FamilySafeCutter.cut_key_range(set(), 5.0, 100.0, 20.0, 20.0),
-            ("ignore", None),
-        )
+        self.assertEqual(self.press("x", position=250.0), ("cut", (0.0, 100.0)))
+        self.assertEqual(self.press("v", position=-5.0), ("cut", (0.0, 100.0)))
+        self.assertEqual(self.press("c", position=-5.0), ("mark", 0.0))
 
 
 class FakeVar:
@@ -126,6 +132,15 @@ class UndoLastCutTests(unittest.TestCase):
         self.app.undo_last_cut()
         self.assertEqual(self.app.cuts, [])
         self.assertEqual(self.app.status_var.value, "LAST CUT UNDONE")
+
+    def test_esc_cancels_a_waiting_mark_first(self):
+        self.app.pending_cut_mark = 12.0
+        self.app.escape_pressed()
+        self.assertIsNone(self.app.pending_cut_mark)
+        self.assertEqual(self.app.cuts, [(10, 20), (30, 40)])
+        self.assertEqual(self.app.status_var.value, "CUT MARK CANCELLED")
+        self.app.escape_pressed()
+        self.assertEqual(self.app.cuts, [(10, 20)])
 
     def test_nothing_to_undo_keeps_the_cuts(self):
         self.app.cut_undo = []

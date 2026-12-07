@@ -186,8 +186,8 @@ class FamilySafeCutter:
         # (to free memory). None = nothing to reload.
         self.player_resume_position = None
 
-        # Player keys X and V held down now (X+C, V+C).
-        self.held_keys = set()
+        # First C press: the cut mark, until the second C.
+        self.pending_cut_mark = None
 
         # Cut lists before each added cut, for ESC (undo).
         self.cut_undo = []
@@ -1018,10 +1018,10 @@ class FamilySafeCutter:
             preview_frame,
             text=(
                 "SPACE PLAY/PAUSE  //  D / F  FRAME BACK / "
-                "FORWARD  //  C  ADD SELECTION AS CUT  //  "
-                "HOLD X + C  CUT START → PLAYHEAD  //  "
-                "HOLD V + C  CUT PLAYHEAD → END  //  "
-                "ESC  UNDO CUT  //  S  SUBTITLES"
+                "FORWARD  //  C  MARK, C AGAIN = CUT  //  "
+                "X  CUT START → PLAYHEAD  //  "
+                "V  CUT PLAYHEAD → END  //  "
+                "ESC  CANCEL MARK / UNDO CUT  //  S  SUBTITLES"
             ),
             foreground=TEXT_DIM,
             font=("Cascadia Mono", 8)
@@ -1591,6 +1591,7 @@ class FamilySafeCutter:
         )
 
         self.cut_undo.clear()
+        self.pending_cut_mark = None
         self.player_position = None
 
         if self.player_ready:
@@ -2772,22 +2773,21 @@ class FamilySafeCutter:
         ]
 
     @staticmethod
-    def cut_key_range(
-        held,
+    def cut_key_action(
+        key,
+        pending_mark,
         position,
         duration,
-        start,
-        end,
         minimum=0.01
     ):
 
         """
-        Logic of the C key. held = keys held down ("x", "v").
-        - C            -> ("selection", (start, end))
-        - X held + C   -> ("left", (0.0, position))
-        - V held + C   -> ("right", (position, duration))
-        - X and V held, or a range shorter than minimum
-                       -> ("ignore", None)
+        Logic of the cut keys C, X and V.
+        - C, no mark      -> ("mark", position)
+        - C, with a mark  -> ("cut", (first, second)), sorted
+        - X               -> ("cut", (0.0, position))
+        - V               -> ("cut", (position, duration))
+        - A range shorter than minimum -> ("ignore", pending_mark)
         The position is kept between 0 and duration.
         """
 
@@ -2796,37 +2796,37 @@ class FamilySafeCutter:
             duration
         )
 
-        left = "x" in held
-        right = "v" in held
+        if key == "c":
 
-        if left and right:
+            if pending_mark is None:
 
-            return (
-                "ignore",
-                None
+                return (
+                    "mark",
+                    position
+                )
+
+            value = (
+                min(pending_mark, position),
+                max(pending_mark, position)
             )
 
-        if left:
+        elif key == "x":
 
-            action, value = "left", (0.0, position)
-
-        elif right:
-
-            action, value = "right", (position, duration)
+            value = (0.0, position)
 
         else:
 
-            action, value = "selection", (start, end)
+            value = (position, duration)
 
         if value[1] - value[0] < minimum:
 
             return (
                 "ignore",
-                None
+                pending_mark
             )
 
         return (
-            action,
+            "cut",
             value
         )
 
@@ -3314,6 +3314,8 @@ class FamilySafeCutter:
             self.duration
         )
 
+        self.pending_cut_mark = None
+
         self.overlay_cut = None
         self.overlay_dirty = True
 
@@ -3601,24 +3603,16 @@ class FamilySafeCutter:
             "<KeyPress-F>": lambda: self.step_frame(True),
             "<KeyPress-d>": lambda: self.step_frame(False),
             "<KeyPress-D>": lambda: self.step_frame(False),
-            "<KeyPress-c>": self.cut_key_pressed,
-            "<KeyPress-C>": self.cut_key_pressed,
+            "<KeyPress-c>": lambda: self.cut_key_pressed("c"),
+            "<KeyPress-C>": lambda: self.cut_key_pressed("c"),
+            "<KeyPress-x>": lambda: self.cut_key_pressed("x"),
+            "<KeyPress-X>": lambda: self.cut_key_pressed("x"),
+            "<KeyPress-v>": lambda: self.cut_key_pressed("v"),
+            "<KeyPress-V>": lambda: self.cut_key_pressed("v"),
             "<KeyPress-s>": self.cycle_subtitles,
             "<KeyPress-S>": self.cycle_subtitles,
-            "<Escape>": self.undo_last_cut
+            "<Escape>": self.escape_pressed
         }
-
-        # X and V do nothing alone. Held down, they change
-        # what C does (see cut_key_range).
-        for key in ("x", "X", "v", "V"):
-
-            actions[f"<KeyPress-{key}>"] = (
-                lambda key=key: self.held_keys.add(key.lower())
-            )
-
-            actions[f"<KeyRelease-{key}>"] = (
-                lambda key=key: self.held_keys.discard(key.lower())
-            )
 
         for sequence, action in actions.items():
 
@@ -3633,14 +3627,6 @@ class FamilySafeCutter:
                 sequence,
                 handler
             )
-
-        # A key released in another window gives no
-        # KeyRelease here: forget the held keys.
-        self.root.bind(
-            "<FocusOut>",
-            lambda event: self.held_keys.clear(),
-            add="+"
-        )
 
     def toggle_play(self):
 
@@ -3712,43 +3698,90 @@ class FamilySafeCutter:
             "SUBTITLES // NEXT TRACK (OR OFF)"
         )
 
-    def cut_key_pressed(self):
+    def cut_key_pressed(self, key):
 
         """
-        C: add the START..END selection as a cut.
-        Hold X + C: cut from the video start to the playhead.
-        Hold V + C: cut from the playhead to the video end.
+        C: 1st press sets a mark at the playhead. 2nd press
+           adds the cut between the two marks (any order).
+        X: cut from the video start to the playhead.
+        V: cut from the playhead to the video end.
         """
 
         if not self.player_has_media():
             return
 
-        position = self.player_position
+        if self.player_position is None:
+            return
 
-        if position is None:
-            position = self.start_time
-
-        action, value = self.cut_key_range(
-            self.held_keys,
-            position,
-            self.duration,
-            self.start_time,
-            self.end_time
+        action, value = self.cut_key_action(
+            key,
+            self.pending_cut_mark,
+            self.player_position,
+            self.duration
         )
 
-        if action == "ignore":
+        if action == "mark":
+
+            self.pending_cut_mark = value
+
+            # Show the mark as the START handle.
+            self.start_time = value
+
+            if self.end_time <= value:
+                self.end_time = self.duration
+
+            self.active_handle = "start"
+
+            self.update_handle_labels()
+            self.draw_timeline()
 
             self.status_var.set(
-                "NO CUT // THE RANGE IS EMPTY "
-                "(HOLD ONLY X OR V, NOT BOTH)"
+                "CUT MARK // "
+                f"{self.format_time(value)}"
+                " // PRESS C AT THE OTHER END (ESC = CANCEL)"
             )
 
             return
+
+        if action == "ignore":
+
+            if key == "c":
+                message = (
+                    "MOVE THE PLAYHEAD AWAY FROM THE MARK, "
+                    "THEN PRESS C // ESC = CANCEL"
+                )
+            elif key == "x":
+                message = "NO CUT // THE PLAYHEAD IS AT THE START"
+            else:
+                message = "NO CUT // THE PLAYHEAD IS AT THE END"
+
+            self.status_var.set(message)
+
+            return
+
+        # A cut ends a waiting C mark.
+        self.pending_cut_mark = None
 
         self.start_time, self.end_time = value
 
         # Same checks and list update as ADD CUT.
         self.add_current_cut()
+
+    def escape_pressed(self):
+
+        """ESC: cancel a waiting C mark, else undo the last cut."""
+
+        if self.pending_cut_mark is not None:
+
+            self.pending_cut_mark = None
+
+            self.status_var.set(
+                "CUT MARK CANCELLED"
+            )
+
+            return
+
+        self.undo_last_cut()
 
     def undo_last_cut(self):
 
