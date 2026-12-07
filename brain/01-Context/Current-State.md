@@ -53,6 +53,7 @@ tags: [state]
 - Result on 2026-12-07 (branch `feature/subtitle-names-and-add-srt`): 183 tests, 180 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
+- Version 4.0 changes (cut list checkbox, (i) help, preview folder): tested by Claude in the real app with a generated video (box on and off, help box, preview in temp). Not tested by the user. Test them in the v4.0 release.
 - The files are not signed. SmartScreen still shows a warning ([[ADR-020-No-Signing-Now-SignPath-Planned]]).
 - Version 2.3: ADD SUBTITLE with an MP4 cut video and with a `.srt` in Windows-1252 was tested by Claude only (without the window), not by the user.
 - Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
@@ -63,7 +64,7 @@ tags: [state]
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
-| 2026-12-07 | Version 4.0 prepared (`release/4.0`): release notes for 3.1 + 3.3, download text for the setup and the zip. The user tested 3.3: all works. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
+| 2026-12-07 | Version 4.0 prepared (`release/4.0`): checkbox for the cut list file with an (i) help mark; PNG preview moved to `%LOCALAPPDATA%\Temp\FamilySafeCutter` (B-04 done); release notes for 3.1, 3.3 and 4.0. The user tested 3.3: all works. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | 2026-12-07 | Version 3.3: one EXPORT / CANCEL button (gray, green, red); EXPORT COMPLETE window with the facts of the new video and OPEN IN FOLDER (OPEN FOLDER and CANCEL buttons removed); click a cut = highlight on the timeline + player to the cut start. The user tested the Windows setup: all works. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | 2026-12-07 | Version 3.1: Windows setup (Inno Setup) with Start menu shortcut, entry in Settings → Apps and uninstaller (B-20). `build.yml` makes it, `release.yml` publishes it with the zip. PyInstaller `--noupx`. No code signing now; SignPath Foundation planned. | [[2026-12-07-Windows-Setup]] |
 | 2026-12-07 | Release `v3.0` published. First run of the tag filter `v[0-9]+.0`. The user tested the v3.0 exe: all works. | [[PROC-003-Make-A-Release]] |

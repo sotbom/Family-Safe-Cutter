@@ -34,4 +34,4 @@ Do the UI changes that the user asked for after the Windows setup test, then pre
 - The tag `v3.2` was on GitHub already (annotated, on the merge commit of pull request #17). It did not start a release. The new development version is 3.3.
 
 ## Next
-- Pull request #18 is merged. Branch `release/4.0`: `APP_VERSION` 4.0 and final release notes. The user pushes the tag `v4.0`.
+- Pull request #18 is merged. Branch `release/4.0`: `APP_VERSION` 4.0, final release notes, and two last changes the user asked for: the cut list checkbox with (i) help, and the PNG preview folder in the temp folder ([[ADR-022-Optional-Cut-List-File-And-Temp-Preview]]). Claude tested them in the real app. The user pushes the tag `v4.0`.

@@ -9,7 +9,7 @@ tags: [adr, packaging, installer]
 # ADR-019 — Windows setup with Inno Setup, for all users, zip kept
 
 ## Context
-Before, users got only `FamilySafeCutter-Windows-x64.zip` and extracted it by hand. The user wants a real Windows setup. Windows must show the program in **Settings → Apps**, with an uninstaller. Backlog item B-20. The app writes nothing to AppData, to the registry or to its own folder. It writes its files next to the videos.
+Before, users got only `FamilySafeCutter-Windows-x64.zip` and extracted it by hand. The user wants a real Windows setup. Windows must show the program in **Settings → Apps**, with an uninstaller. Backlog item B-20. The app writes nothing to the registry or to its own folder. It writes its files next to the videos. (Since 4.0, the PNG preview fallback uses the temp folder in AppData and deletes it at close, [[ADR-022-Optional-Cut-List-File-And-Temp-Preview]].)
 
 ## Decision
 1. Use **Inno Setup 6** (free). The script is `installer/FamilySafeCutter.iss`. It packs the PyInstaller folder `dist/FamilySafeCutter` ([[ADR-002-PyInstaller-Onedir]]).

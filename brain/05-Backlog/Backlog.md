@@ -13,7 +13,6 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 1. Possible defects (found by code reading on 2026-12-06)
 | ID | Item | Status | Area |
 |---|---|---|---|
-| B-04 | The `.family_safe_preview/` folder stays beside the source video. The app does not delete it. Since B-27, only without mpv (PNG fallback). | to-verify | [[Preview-System]] |
 | B-05 | `probe_media` (worker thread) calls `request_preview`, which calls `root.after`. Also `export_video` reads `quality_var` (via `get_crf`) in the worker thread. Tk calls from a worker are not safe. Since B-27, only without mpv. A test script without `mainloop` got "main thread is not in main loop" on this path. | to-verify | [[Threading-and-UI-Queue]] |
 | B-09 | `ffmpeg_override` exists, but no UI control sets it (dead code). | idea | [[FFmpeg-Discovery-and-Packaging]] |
 | B-22 | `calculate_kept_segments`: a cut that starts after the video end gives a kept segment past the end (duration 100, cut (120, 130) gives (0, 120)). Low risk: the timeline handles stay inside the video. Test: `test_cut_that_starts_after_the_end`. | to-verify | [[Timeline-and-Cuts]] |
@@ -43,6 +42,8 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-04 | The `.family_safe_preview/` folder stayed beside the source video. Now the PNG preview is in `%LOCALAPPDATA%\Temp\FamilySafeCutter`, deleted when the app closes ([[ADR-022-Optional-Cut-List-File-And-Temp-Preview]]). | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
+| B-50 | Checkbox ALSO SAVE THE CUT LIST FILE (.fscuts.json) with an (i) help mark; the done window shows if the file was saved ([[ADR-022-Optional-Cut-List-File-And-Temp-Preview]]). | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | B-47 | One EXPORT / CANCEL button: gray without media, green when loaded, red CANCEL during the export. The CANCEL button is removed ([[ADR-021-Export-Cancel-Button-And-Done-Window]]). | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | B-48 | EXPORT COMPLETE window with the facts of the new video and OPEN IN FOLDER. The OPEN FOLDER button is removed. ADD SUBTITLE uses the same window. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |
 | B-49 | Click a cut in the list: highlight on the timeline, player to the cut start. | [[2026-12-07-Export-Button-Done-Window-Cut-Click]] |

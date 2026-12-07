@@ -34,7 +34,7 @@ Font: Cascadia Mono. Styles are in `build_style`.
 3. `[ 02 // CUT TIMELINE ]`
 4. `[ 03 // CUTS ]` (REMOVE SELECTED, CLEAR ALL; click a cut = highlight on the timeline (bright red, yellow border) and player to the cut start; double-click a cut = player to 3 s before it)
 5. `[ MEDIA STREAMS ]`
-6. `[ 04 // OUTPUT ]`: FOLDER field + CHOOSE FOLDER, FILE NAME field (default `<source name>-fs.mkv`), quality preset High / Balanced / Low (dark dropdown), `EXPECTED SIZE // ~N MB (ESTIMATE)`, and at the right end of the same row the export information (`EXPORT IDLE`, `ELAPSED … // REMAINING …`). See [[ADR-014-Separate-Output-Folder-And-Name]].
+6. `[ 04 // OUTPUT ]`: FOLDER field + CHOOSE FOLDER, FILE NAME field (default `<source name>-fs.mkv`), quality preset High / Balanced / Low (dark dropdown), `EXPECTED SIZE // ~N MB (ESTIMATE)`, and at the right end of the same row the export information (`EXPORT IDLE`, `ELAPSED … // REMAINING …`). Below: checkbox ALSO SAVE THE CUT LIST FILE (.fscuts.json) and a green `(i)` mark with a hover help box (`add_tooltip`). See [[ADR-014-Separate-Output-Folder-And-Name]].
 7. Status bar: progress, status, FFMPEG / FFPROBE / MPV status, and one EXPORT / CANCEL button: gray (disabled) without media, green when a video is loaded, red `[X] CANCEL EXPORT` during the export ([[ADR-021-Export-Cancel-Button-And-Done-Window]]).
 8. After an export: the EXPORT COMPLETE window (dark, Cascadia Mono): the facts of the new file, OPEN IN FOLDER and CLOSE. ADD SUBTITLE uses the same window.
 

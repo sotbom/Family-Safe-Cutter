@@ -63,6 +63,7 @@ Start here. Follow the links.
 - [[ADR-019-Inno-Setup-Installer]]
 - [[ADR-020-No-Signing-Now-SignPath-Planned]]
 - [[ADR-021-Export-Cancel-Button-And-Done-Window]]
+- [[ADR-022-Optional-Cut-List-File-And-Temp-Preview]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
