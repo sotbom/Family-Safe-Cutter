@@ -1,7 +1,7 @@
 ---
 type: architecture
 status: protected
-updated: 2026-12-06
+updated: 2026-12-07
 tags: [architecture, subtitles, protected]
 ---
 
@@ -39,7 +39,9 @@ Result:
 Cut (20 s, 40 s). Subtitle 45 s → 47 s becomes 25 s → 27 s.
 
 ## 5. Possible improvements
-See [[Backlog]]: B-06 (language tags), B-07 (other formats), B-23 and B-24 (closed: not reachable).
+See [[Backlog]]: B-07 (other formats), B-23 and B-24 (closed: not reachable).
+B-06 (language and name of each track) is done in version 2.3. ADD SUBTITLE (B-41) also uses `retime_srt`, without a change. See [[Subtitle-Tracks-And-Add-Subtitle]].
+That note also tells why subtitle text can seem to change between plays (another track, or the player's own AI subtitles).
 
 > [!warning] `retime_srt` expects clean SRT text, as FFmpeg writes it in `extract_subtitle`. It fails on two blank lines between blocks and on position tags (B-23, B-24). Do not give it a raw SRT file from the user without a fix.
 

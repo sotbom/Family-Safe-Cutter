@@ -29,6 +29,7 @@ Start here. Follow the links.
 - [[Player]]
 - [[Export-Pipeline]]
 - [[Subtitle-Retiming]]
+- [[Subtitle-Tracks-And-Add-Subtitle]] — track names, the stored cut list, ADD SUBTITLE, why subtitle text can change.
 - [[Threading-and-UI-Queue]]
 - [[FFmpeg-Discovery-and-Packaging]]
 - [[UI-Theme]]
@@ -55,13 +56,16 @@ Start here. Follow the links.
 - [[ADR-012-Logo-And-Input-In-Header]]
 - [[ADR-013-Local-Tags-For-Development-Versions]]
 - [[ADR-014-Separate-Output-Folder-And-Name]]
+- [[ADR-015-Keep-Subtitle-Track-Names]]
+- [[ADR-016-Store-Cut-List-In-Export]]
+- [[ADR-017-Add-Subtitle-To-Cut-Video]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-07-Output-Name-And-Dark-Dropdown]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-07-Subtitle-Names-And-Add-Subtitle]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 

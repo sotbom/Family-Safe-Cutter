@@ -2,6 +2,13 @@
 
 > Draft. Development versions since 2.0 add their changes here. The text is used for the 3.0 release.
 
+### New in 2.3
+- **Subtitle tracks keep their language and name** in the exported video (for example English, English SDH, Arabic).
+  Before, all tracks were "Unknown", so a player could select a different track.
+- **+ ADD SUBTITLE**: add a corrected `.srt` (made for the original, uncut video) to a video that the app cut.
+  The app moves the subtitle times to match the cuts. Video and audio are copied, not encoded again.
+  The export stores its cut list for this (inside the video and in `<video>.fscuts.json`).
+
 ### New in 2.2
 - **Output folder and file name are separate**: choose the folder with CHOOSE FOLDER, and type the file name.
   The default name is `<source name>-fs.mkv`. Type `.mp4` or `.mov` at the end for MP4 or MOV.

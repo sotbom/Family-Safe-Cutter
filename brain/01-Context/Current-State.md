@@ -10,10 +10,10 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `2.2` (`APP_VERSION` in `FamilySafeCutter.py`), local tag `v2.2` (not pushed). Earlier development version: `v2.1` (merged in pull request #13). The window title (`APP_TITLE`) and the header label show `V2.2`.
+- Version: `2.3` (`APP_VERSION` in `FamilySafeCutter.py`) on branch `feature/subtitle-names-and-add-srt`. The local tag `v2.3` comes after the user test. Earlier development versions: `v2.2` (pull request #14), `v2.1` (pull request #13), local tags only.
 - Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `feature/output-name-and-dark-dropdown` (B-39, B-40, version 2.2). Not published yet. `feature/ui-ux-refresh` (version 2.1) is merged (pull request #13).
+- Open branch: `feature/subtitle-names-and-add-srt` (B-06, B-41, version 2.3). Not published yet. `feature/output-name-and-dark-dropdown` (version 2.2) is merged (pull request #14).
 - Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `vN.0` or a manual **Run workflow**. A tag `vN.0` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
 - Release plan: each development step gets the next version (2.1, 2.2 …) and a local tag only. The last development version becomes 3.0, the next GitHub Release ([[ADR-013-Local-Tags-For-Development-Versions]]).
 
@@ -41,9 +41,11 @@ tags: [state]
 ## 3. Automatic tests
 - Unit tests in `tests/` check the output folder and name (`tests/test_output_path.py`), the quality presets and the expected size (`tests/test_estimate.py`), `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
 - Run them with `python -m unittest -v`. See [[PROC-002-Run-From-Source]] and [[ADR-006-Standard-Library-Unittest]].
-- Result on 2026-12-07 (branch `feature/output-name-and-dark-dropdown`): 136 tests, 133 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
+- Since 2.3 also: subtitle track metadata (`tests/test_subtitle_metadata.py`), the cut record (`tests/test_cut_record.py`) and the ADD SUBTITLE helpers (`tests/test_add_subtitle.py`).
+- Result on 2026-12-07 (branch `feature/subtitle-names-and-add-srt`): 179 tests, 176 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
+- Version 2.3: subtitle names in the export and ADD SUBTITLE were tested by Claude without the window (real `export_video` and `add_subtitle_worker` on a 60 s part of Arcane S01E01, MKV and MP4). Not yet tested by the user in the app and in PotPlayer.
 - Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
 - The new `release.yml` tag filter `v[0-9]+.0` is not tested on GitHub yet (next test: the 3.0 release).
 - CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
@@ -55,6 +57,7 @@ tags: [state]
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
+| 2026-12-07 | Version 2.3: exported subtitle tracks keep language, name and default mark (B-06). The export stores its cut list (tag + `.fscuts.json`). New `+ ADD SUBTITLE` puts a corrected `.srt` into a cut video, retimed, no re-encode (B-41). | [[2026-12-07-Subtitle-Names-And-Add-Subtitle]] |
 | 2026-12-07 | Version 2.2: dark quality dropdown; OUTPUT has separate FOLDER and FILE NAME fields, default `<name>-fs.mkv`; a typed output name is now used (before it was ignored). | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
 | 2026-12-07 | Version 2.1 (local tag). Development versions get local tags only; `release.yml` starts only for `vN.0`. B-36 (test warnings) and B-37 (size estimate measured and tuned) done. | [[2026-12-07-UI-UX-Refresh]] |
 | 2026-12-07 | UI/UX refresh: new logo and icon, input field in the header, cut keys C (yellow mark, then cut) / X and V (cut to the mark, else to the start or end) / Esc = cancel or undo, quality presets High / Balanced / Low with expected size. | [[2026-12-07-UI-UX-Refresh]] |
@@ -73,6 +76,7 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- Publish `feature/output-name-and-dark-dropdown` and merge the pull request with GitHub Desktop.
+- User test of version 2.3 (export + PotPlayer subtitle menu + ADD SUBTITLE). Then the local tag `v2.3`.
+- Publish `feature/subtitle-names-and-add-srt` and merge the pull request with GitHub Desktop.
 - Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).
