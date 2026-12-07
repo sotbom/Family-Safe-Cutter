@@ -148,6 +148,9 @@ class FamilySafeCutter:
 
         self.cuts = []
 
+        # Index of the cut selected in the 03 // CUTS list.
+        self.selected_cut = None
+
         self.media_info = {}
 
         self.audio_streams = []
@@ -562,7 +565,12 @@ class FamilySafeCutter:
 
         source_duration = summary.get("source_duration") or 0.0
 
-        removed = max(0.0, source_duration - new_duration)
+        # From the rounded lengths, so the three numbers agree
+        # (12.0 s -> 8.5 s shows "0:12 -> 0:09", "0:03 removed").
+        removed = max(
+            0,
+            int(round(source_duration)) - int(round(new_duration))
+        )
 
         cuts = summary.get("cuts") or 0
 
@@ -1716,7 +1724,10 @@ class FamilySafeCutter:
             highlightthickness=1,
             highlightbackground=BORDER,
             relief="flat",
-            font=("Cascadia Mono", 10)
+            font=("Cascadia Mono", 10),
+            # Keep the selected cut when text is selected
+            # in another field.
+            exportselection=False
         )
 
         self.cut_list.pack(
@@ -1765,6 +1776,13 @@ class FamilySafeCutter:
         ).pack(
             side="left",
             padx=8
+        )
+
+        # A click on a cut: the cut is highlighted on the
+        # timeline and the player moves to the cut start.
+        self.cut_list.bind(
+            "<<ListboxSelect>>",
+            lambda event: self.on_cut_selected()
         )
 
         # B-27: double-click on a cut moves the player to
@@ -2493,7 +2511,9 @@ class FamilySafeCutter:
         # CUTS
         # ----------------------------------------------------
 
-        for start, end in self.cuts:
+        selected_cut = getattr(self, "selected_cut", None)
+
+        for index, (start, end) in enumerate(self.cuts):
 
             x1 = self.timeline_x_from_time(
                 start
@@ -2503,14 +2523,29 @@ class FamilySafeCutter:
                 end
             )
 
-            self.timeline.create_rectangle(
-                x1,
-                30,
-                x2,
-                60,
-                fill="#561B24",
-                outline=RED
-            )
+            if index == selected_cut:
+
+                # The cut selected in the 03 // CUTS list.
+                self.timeline.create_rectangle(
+                    x1,
+                    26,
+                    x2,
+                    64,
+                    fill="#A8283A",
+                    outline=CUT_MARK,
+                    width=2
+                )
+
+            else:
+
+                self.timeline.create_rectangle(
+                    x1,
+                    30,
+                    x2,
+                    60,
+                    fill="#561B24",
+                    outline=RED
+                )
 
         # ----------------------------------------------------
         # HANDLES
@@ -3197,6 +3232,9 @@ class FamilySafeCutter:
         self.draw_timeline()
 
     def refresh_cut_list(self):
+
+        # The list is new: no cut is selected.
+        self.selected_cut = None
 
         self.cut_list.delete(
             0,
@@ -4445,6 +4483,56 @@ class FamilySafeCutter:
         self.status_var.set(
             "LAST CUT UNDONE"
         )
+
+    def on_cut_selected(self):
+
+        """
+        A cut in the 03 // CUTS list was selected (click or
+        arrow key): highlight it on the timeline and move the
+        player (paused) to the start of the cut.
+        """
+
+        selected = self.cut_list.curselection()
+
+        if not selected or selected[0] >= len(self.cuts):
+
+            self.selected_cut = None
+            self.draw_timeline()
+
+            return
+
+        index = selected[0]
+
+        self.selected_cut = index
+
+        start, end = self.cuts[index]
+
+        self.draw_timeline()
+
+        if self.player_ready:
+
+            self.player_command(
+                ["set_property", "pause", True]
+            )
+
+            self.player_seek(
+                start
+            )
+
+            self.player_position = start
+            self.draw_playhead()
+
+            self.status_var.set(
+                f"CUT {index + 1:02d} SELECTED // PLAYER AT "
+                f"{self.format_time(start)}"
+                " // PRESS SPACE TO PLAY"
+            )
+
+        else:
+
+            self.request_preview(
+                start
+            )
 
     def jump_to_selected_cut(self):
 

@@ -71,6 +71,13 @@ class ExportReportTests(unittest.TestCase):
         self.assertEqual(rows["LENGTH"], "39:52 -> 38:10")
         self.assertEqual(rows["REMOVED"], "1:42 in 5 cuts")
 
+    def test_removed_time_agrees_with_rounded_lengths(self):
+        info = {"format": {"duration": "8.52"}, "streams": []}
+        summary = dict(SUMMARY, source_duration=12.02, cuts=2)
+        rows = self.rows(info=info, summary=summary)
+        self.assertEqual(rows["LENGTH"], "0:12 -> 0:09")
+        self.assertEqual(rows["REMOVED"], "0:03 in 2 cuts")
+
     def test_one_cut_is_singular(self):
         summary = dict(SUMMARY, cuts=1)
         self.assertTrue(self.rows(summary=summary)["REMOVED"].endswith("1 cut"))
