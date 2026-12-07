@@ -54,13 +54,14 @@ Start here. Follow the links.
 - [[ADR-011-Quality-Presets-And-Size-Estimate]]
 - [[ADR-012-Logo-And-Input-In-Header]]
 - [[ADR-013-Local-Tags-For-Development-Versions]]
+- [[ADR-014-Separate-Output-Folder-And-Name]]
 
 ## 5. Planning
 - [[Backlog]] — ideas and possible defects.
 - [[Known-Limitations]]
 
 ## 6. History and reference
-- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-07-UI-UX-Refresh]].
+- Session logs: folder `06-Session-Log/`. Latest: [[2026-12-07-Output-Name-And-Dark-Dropdown]].
 - [[STE-100-Style-Guide]] — the writing rules for this vault.
 - [[Legacy-ChatGPT-Handoff]] — the old handoff document (historical).
 

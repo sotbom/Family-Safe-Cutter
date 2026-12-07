@@ -41,6 +41,8 @@ When an item is done, move it to the "Done" table and write the session log link
 ## 3. Done
 | ID | Item | Session |
 |---|---|---|
+| B-39 | Dark quality dropdown: dark field and open list, white text, no white or blue highlight. | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
+| B-40 | OUTPUT: separate FOLDER (CHOOSE FOLDER) and FILE NAME fields, default `<name>-fs.mkv`. Fixed: a typed output path was ignored. | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
 | B-36 | `tests/test_player.py`: raw strings for the Windows paths. The tests now run with no `SyntaxWarning`. | [[2026-12-07-UI-UX-Refresh]] |
 | B-37 | `tools/check_size_estimate.py` compares the estimate with real encodes. `SIZE_SOURCE_CAP` changed to 1.6 / 0.95 / 0.58 (measured). Estimate now 2–4 % from the real size on 720p web video. | [[2026-12-07-UI-UX-Refresh]] |
 | B-32 | New logo and `icon.ico` (green timeline bar, red cut). `tools/make_icon.py`. | [[2026-12-07-UI-UX-Refresh]] |

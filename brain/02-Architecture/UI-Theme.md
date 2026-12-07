@@ -34,7 +34,7 @@ Font: Cascadia Mono. Styles are in `build_style`.
 3. `[ 02 // CUT TIMELINE ]`
 4. `[ 03 // CUTS ]` (REMOVE SELECTED, CLEAR ALL; double-click a cut = player to 3 s before it)
 5. `[ MEDIA STREAMS ]`
-6. `[ 04 // OUTPUT ]` (output path, quality preset High / Balanced / Low, `EXPECTED SIZE // ~N MB (ESTIMATE)`)
+6. `[ 04 // OUTPUT ]`: FOLDER field + CHOOSE FOLDER, FILE NAME field (default `<source name>-fs.mkv`), quality preset High / Balanced / Low (dark dropdown), `EXPECTED SIZE // ~N MB (ESTIMATE)`. See [[ADR-014-Separate-Output-Folder-And-Name]].
 7. Export information line
 8. Status bar: progress, status, FFMPEG / FFPROBE / MPV status, EXPORT, OPEN FOLDER, CANCEL. OPEN FOLDER is disabled until an export is complete (B-11).
 
@@ -48,3 +48,9 @@ The mark is a green bar (the video timeline) with a red section in the middle (t
 - `icon.ico`: 16, 24, 32, 48, 64, 128 and 256 px (PNG entries). The window (`iconbitmap`) and PyInstaller (`--icon`, `--add-data`) use it.
 - `tools/make_icon.py` makes `icon.ico` and `tools/icon-preview.png` (standard library only). Run `python tools/make_icon.py` from the repository folder. The app does not run this script.
 - The header draws the same mark on a small `tk.Canvas` (three rectangles). It needs no image file.
+
+## 5. Dropdown (combobox)
+The clam theme gives a `readonly` combobox a white field and blue selected text. `build_style` changes this:
+- `style.map("TCombobox", ...)`: field `#09110C`, text `TEXT`, selected text with no highlight, in the `readonly` state.
+- The open list is a Tk `Listbox`. `root.option_add("*TCombobox*Listbox.*", ...)` sets its colors: background `#09110C`, text `TEXT`, selected line `GREEN_DARK` with `GREEN` text, font Cascadia Mono.
+- The option database must be set before a combobox is made. `build_style` runs first in `build_ui`.
