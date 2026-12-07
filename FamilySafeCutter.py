@@ -61,6 +61,12 @@ SIZE_SOURCE_CAP = {
 # The export encodes each audio stream as AAC 320 kbit/s.
 EXPORT_AUDIO_KBPS = 320
 
+# Cut record (B-41): the export stores its cut list in the
+# output file (global tag) and in a sidecar JSON file.
+CUT_RECORD_TAG = "FAMILY_SAFE_CUTS"
+CUT_RECORD_FORMAT = 1
+CUT_RECORD_SIDECAR_SUFFIX = ".fscuts.json"
+
 
 # ============================================================
 # COLORS
@@ -160,6 +166,13 @@ class FamilySafeCutter:
         self.export_temp_dir = None
 
         self.last_ffmpeg_error = ""
+
+        # Cut record (JSON text) of the running export (B-41).
+        self.export_cut_json = ""
+
+        # ADD SUBTITLE panel and its worker (B-41).
+        self.add_sub_window = None
+        self.add_sub_worker = None
 
         # Path of the last file that was exported without error.
         # The OPEN FOLDER button uses it (B-11).
@@ -4829,6 +4842,308 @@ class FamilySafeCutter:
         )
 
     # ========================================================
+    # SUBTITLE TRACK METADATA (B-06)
+    #
+    # The retimed subtitles come from temporary .srt inputs.
+    # These files have no language and no title, so FFmpeg
+    # wrote every track as "und". These helpers give each
+    # output subtitle track the values of its source stream.
+    # ========================================================
+
+    @staticmethod
+    def stream_tag(stream, name):
+
+        """Return a stream tag (any letter case), or ""."""
+
+        tags = stream.get("tags") or {}
+
+        for key, value in tags.items():
+
+            if str(key).lower() == name.lower():
+                return str(value).strip()
+
+        return ""
+
+    @staticmethod
+    def subtitle_track_args(
+        out_index,
+        language,
+        title,
+        default=False,
+        forced=False,
+        hearing_impaired=False,
+        mp4_family=False
+    ):
+
+        """FFmpeg output options for one subtitle track.
+
+        out_index is the number of the track among the
+        OUTPUT subtitle tracks (0, 1, 2 ...).
+        """
+
+        spec = f"s:s:{out_index}"
+
+        language = (language or "").strip() or "und"
+
+        args = [
+            f"-metadata:{spec}",
+            f"language={language}"
+        ]
+
+        title = (title or "").strip()
+
+        if title:
+
+            args.extend(
+                [
+                    f"-metadata:{spec}",
+                    f"title={title}"
+                ]
+            )
+
+            # MP4/MOV players (PotPlayer, VLC) show the
+            # handler name. MKV has no handler name.
+            if mp4_family:
+
+                args.extend(
+                    [
+                        f"-metadata:{spec}",
+                        f"handler_name={title}"
+                    ]
+                )
+
+        flags = []
+
+        if default:
+            flags.append("default")
+
+        if forced:
+            flags.append("forced")
+
+        if hearing_impaired:
+            flags.append("hearing_impaired")
+
+        args.extend(
+            [
+                f"-disposition:s:{out_index}",
+                "+".join(flags) if flags else "0"
+            ]
+        )
+
+        return args
+
+    @classmethod
+    def subtitle_metadata_args(cls, streams, mp4_family=False):
+
+        """Output options for all retimed subtitle tracks.
+
+        streams: the source streams, in the same order as the
+        subtitle inputs of the export command.
+        """
+
+        args = []
+
+        for out_index, stream in enumerate(streams):
+
+            disposition = stream.get("disposition") or {}
+
+            args.extend(
+                cls.subtitle_track_args(
+                    out_index,
+                    cls.stream_tag(stream, "language"),
+                    cls.stream_tag(stream, "title"),
+                    default=bool(disposition.get("default")),
+                    forced=bool(disposition.get("forced")),
+                    hearing_impaired=bool(
+                        disposition.get("hearing_impaired")
+                    ),
+                    mp4_family=mp4_family
+                )
+            )
+
+        return args
+
+    # ========================================================
+    # CUT RECORD (B-41)
+    #
+    # The export stores its cut list in the output file
+    # (global tag FAMILY_SAFE_CUTS) and in a sidecar file
+    # "<output>.fscuts.json". ADD SUBTITLE reads it later to
+    # retime an .srt made for the original video.
+    # ========================================================
+
+    @staticmethod
+    def build_cut_record(cuts, duration, source_path):
+
+        """Return the cut record of one export (a dict)."""
+
+        return {
+            "app": "Family-Safe-Cutter",
+            "format": CUT_RECORD_FORMAT,
+            "version": APP_VERSION,
+            "source": os.path.basename(source_path or ""),
+            "source_duration": round(float(duration), 6),
+            "cuts": [
+                [round(float(start), 6), round(float(end), 6)]
+                for start, end in cuts
+            ]
+        }
+
+    @staticmethod
+    def cut_record_to_json(record):
+
+        # ASCII only: the text goes into a file tag.
+        return json.dumps(
+            record,
+            ensure_ascii=True,
+            separators=(",", ":")
+        )
+
+    @staticmethod
+    def parse_cut_record(text):
+
+        """Return a valid cut record (dict), or None."""
+
+        if not text:
+            return None
+
+        try:
+
+            record = json.loads(text)
+
+        except (TypeError, ValueError):
+
+            return None
+
+        if not isinstance(record, dict):
+            return None
+
+        if record.get("format") != CUT_RECORD_FORMAT:
+            return None
+
+        try:
+
+            duration = float(record.get("source_duration"))
+
+            cuts = [
+                (float(start), float(end))
+                for start, end in record.get("cuts")
+            ]
+
+        except (TypeError, ValueError):
+
+            return None
+
+        if duration <= 0:
+            return None
+
+        for start, end in cuts:
+
+            if start < 0 or end <= start:
+                return None
+
+        record = dict(record)
+        record["source_duration"] = duration
+        record["cuts"] = cuts
+
+        return record
+
+    @staticmethod
+    def sidecar_path(video_path):
+
+        return video_path + CUT_RECORD_SIDECAR_SUFFIX
+
+    @classmethod
+    def cut_record_args(cls, record_json, mp4_family=False):
+
+        """Output options that store the cut record as a tag."""
+
+        if not record_json:
+            return []
+
+        args = [
+            "-metadata",
+            f"{CUT_RECORD_TAG}={record_json}"
+        ]
+
+        # Without this flag the MP4/MOV muxer drops tags
+        # that it does not know.
+        if mp4_family:
+
+            args.extend(
+                [
+                    "-movflags",
+                    "+use_metadata_tags"
+                ]
+            )
+
+        return args
+
+    @classmethod
+    def find_cut_record(cls, format_tags, sidecar_text=None):
+
+        """Find the cut record of an exported video.
+
+        Look first in the file tags, then in the sidecar text.
+        Return (record, "tag" | "sidecar"), or (None, None).
+        """
+
+        for key, value in (format_tags or {}).items():
+
+            if str(key).upper() == CUT_RECORD_TAG:
+
+                record = cls.parse_cut_record(value)
+
+                if record:
+                    return record, "tag"
+
+        record = cls.parse_cut_record(sidecar_text)
+
+        if record:
+            return record, "sidecar"
+
+        return None, None
+
+    @classmethod
+    def cut_timeline(cls, record):
+
+        """A window-less object that has the cuts of a record.
+
+        The protected retime_srt and calculate_kept_segments
+        read only self.cuts and self.duration. With this object
+        ADD SUBTITLE uses them without a change (ADR-001).
+        """
+
+        timeline = cls.__new__(cls)
+        timeline.cuts = [tuple(cut) for cut in record["cuts"]]
+        timeline.duration = float(record["source_duration"])
+
+        return timeline
+
+    def write_cut_sidecar(self, output_path, record_json):
+
+        """Write "<output>.fscuts.json". Return an error or ""."""
+
+        if not record_json:
+            return ""
+
+        try:
+
+            with open(
+                self.sidecar_path(output_path),
+                "w",
+                encoding="utf-8"
+            ) as file:
+
+                file.write(record_json)
+
+        except OSError as exc:
+
+            return str(exc)
+
+        return ""
+
+    # ========================================================
     # START EXPORT
     # ========================================================
 
@@ -4951,6 +5266,15 @@ class FamilySafeCutter:
 
         self.export_output_duration = (
             output_duration
+        )
+
+        # Cut record for the file tag and the sidecar (B-41).
+        self.export_cut_json = self.cut_record_to_json(
+            self.build_cut_record(
+                self.normalize_cuts(),
+                self.duration,
+                self.input_file
+            )
         )
 
         self.export_started_at = (
@@ -5222,6 +5546,18 @@ class FamilySafeCutter:
                     ]
                 )
 
+                # Language, title and default mark of each
+                # source track (B-06, ADR-015).
+                command.extend(
+                    self.subtitle_metadata_args(
+                        [
+                            item["stream"]
+                            for item in subtitle_prepared
+                        ],
+                        mp4_family_output
+                    )
+                )
+
             # ------------------------------------------------
             # ATTACHMENTS
             # ------------------------------------------------
@@ -5245,10 +5581,20 @@ class FamilySafeCutter:
                     "0",
 
                     "-map_chapters",
-                    "-1",
-
-                    self.output_file
+                    "-1"
                 ]
+            )
+
+            # Cut list as a file tag (B-41, ADR-016).
+            command.extend(
+                self.cut_record_args(
+                    self.export_cut_json,
+                    mp4_family_output
+                )
+            )
+
+            command.append(
+                self.output_file
             )
 
             self.ui_queue.put(
@@ -5805,6 +6151,20 @@ class FamilySafeCutter:
                     self.open_folder_button.configure(
                         state="normal"
                     )
+
+                    # Sidecar cut list (B-41). A failure is
+                    # not fatal: the file tag has the list too.
+                    sidecar_error = self.write_cut_sidecar(
+                        value,
+                        self.export_cut_json
+                    )
+
+                    if sidecar_error:
+
+                        self.status_var.set(
+                            "EXPORT COMPLETE // CUT LIST FILE "
+                            "NOT WRITTEN"
+                        )
 
                     messagebox.showinfo(
                         "EXPORT COMPLETE",
