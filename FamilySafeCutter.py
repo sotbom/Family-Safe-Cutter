@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox
 
 # The one place for the version number. The window title and the
 # header label both use it.
-APP_VERSION = "2.1"
+APP_VERSION = "2.2"
 APP_TITLE = f"FAMILY-SAFE CUTTER - V{APP_VERSION}"
 
 SUPPORTED_VIDEO_TYPES = (
@@ -669,6 +669,68 @@ class FamilySafeCutter:
             background=PANEL,
             foreground=TEXT,
             arrowcolor=GREEN,
+            bordercolor=BORDER,
+            lightcolor=PANEL,
+            darkcolor=PANEL,
+        )
+
+        # A "readonly" combobox has its own colors in the clam
+        # theme (white field, blue selected text). Keep it dark.
+        style.map(
+            "TCombobox",
+            fieldbackground=[
+                ("readonly", "#09110C"),
+                ("disabled", PANEL)
+            ],
+            foreground=[
+                ("disabled", TEXT_DIM),
+                ("readonly", TEXT)
+            ],
+            selectbackground=[
+                ("readonly", "#09110C")
+            ],
+            selectforeground=[
+                ("readonly", TEXT)
+            ],
+            background=[
+                ("active", GREEN_DARK),
+                ("pressed", GREEN_DARK),
+                ("readonly", PANEL)
+            ],
+            arrowcolor=[
+                ("disabled", TEXT_DIM),
+                ("active", GREEN)
+            ],
+            bordercolor=[
+                ("focus", GREEN_DIM)
+            ]
+        )
+
+        # The open list of a combobox is a Tk Listbox. Its
+        # colors come from the option database.
+        self.root.option_add(
+            "*TCombobox*Listbox.background",
+            "#09110C"
+        )
+
+        self.root.option_add(
+            "*TCombobox*Listbox.foreground",
+            TEXT
+        )
+
+        self.root.option_add(
+            "*TCombobox*Listbox.selectBackground",
+            GREEN_DARK
+        )
+
+        self.root.option_add(
+            "*TCombobox*Listbox.selectForeground",
+            GREEN
+        )
+
+        self.root.option_add(
+            "*TCombobox*Listbox.font",
+            ("Cascadia Mono", 10)
         )
 
         style.configure(
@@ -724,7 +786,10 @@ class FamilySafeCutter:
             value="00:00:00.000"
         )
 
-        self.output_var = tk.StringVar()
+        # Output: folder and file name are separate fields.
+        # start_export joins them (build_output_path).
+        self.output_folder_var = tk.StringVar()
+        self.output_name_var = tk.StringVar()
 
         self.quality_var = tk.StringVar(
             value=DEFAULT_QUALITY
@@ -1314,21 +1379,77 @@ class FamilySafeCutter:
             pady=6
         )
 
-        self.output_entry = ttk.Entry(
-            output_frame,
-            textvariable=self.output_var
+        folder_row = ttk.Frame(
+            output_frame
         )
 
-        self.output_entry.pack(
+        folder_row.pack(
+            fill="x"
+        )
+
+        ttk.Label(
+            folder_row,
+            text="FOLDER",
+            foreground=TEXT_DIM,
+            width=10
+        ).pack(
+            side="left"
+        )
+
+        self.output_folder_entry = ttk.Entry(
+            folder_row,
+            textvariable=self.output_folder_var
+        )
+
+        self.output_folder_entry.pack(
             side="left",
             fill="x",
             expand=True
         )
 
         ttk.Button(
-            output_frame,
-            text="SAVE AS",
-            command=self.choose_output
+            folder_row,
+            text="CHOOSE FOLDER",
+            command=self.choose_output_folder
+        ).pack(
+            side="left",
+            padx=(10, 0)
+        )
+
+        name_row = ttk.Frame(
+            output_frame
+        )
+
+        name_row.pack(
+            fill="x",
+            pady=(8, 0)
+        )
+
+        ttk.Label(
+            name_row,
+            text="FILE NAME",
+            foreground=TEXT_DIM,
+            width=10
+        ).pack(
+            side="left"
+        )
+
+        self.output_name_entry = ttk.Entry(
+            name_row,
+            textvariable=self.output_name_var
+        )
+
+        self.output_name_entry.pack(
+            side="left",
+            fill="x",
+            expand=True
+        )
+
+        ttk.Label(
+            name_row,
+            text=".mkv / .mp4 / .mov",
+            foreground=TEXT_DIM,
+            font=("Cascadia Mono", 8)
         ).pack(
             side="left",
             padx=(10, 0)
@@ -1577,15 +1698,17 @@ class FamilySafeCutter:
             state="readonly"
         )
 
-        base, _ = os.path.splitext(path)
-
-        self.output_file = (
-            base + " - Family.mkv"
+        # Default output: same folder, "<name>-fs.mkv".
+        # The user can change both fields.
+        self.output_folder_var.set(
+            os.path.dirname(path)
         )
 
-        self.output_var.set(
-            self.output_file
+        self.output_name_var.set(
+            self.default_output_name(path)
         )
+
+        self.output_file = ""
 
         self.cuts.clear()
         self.refresh_cut_list()
@@ -1625,26 +1748,68 @@ class FamilySafeCutter:
             daemon=True
         ).start()
 
-    def choose_output(self):
+    def choose_output_folder(self):
 
-        path = filedialog.asksaveasfilename(
-            title="Save Family-Safe Video",
-            defaultextension=".mkv",
-            filetypes=[
-                ("Matroska video", "*.mkv"),
-                ("MP4 video", "*.mp4"),
-                ("MOV video", "*.mov"),
-                ("All files", "*.*")
-            ]
+        folder = filedialog.askdirectory(
+            title="Folder for the Family-Safe Video",
+            initialdir=self.output_folder_var.get() or None,
+            mustexist=True
         )
 
-        if path:
+        if folder:
 
-            self.output_file = path
-
-            self.output_var.set(
-                path
+            self.output_folder_var.set(
+                os.path.normpath(folder)
             )
+
+    @staticmethod
+    def default_output_name(input_path):
+
+        """Default output file name: "<input name>-fs.mkv"."""
+
+        stem = os.path.splitext(
+            os.path.basename(input_path or "")
+        )[0]
+
+        return f"{stem}-fs.mkv"
+
+    @staticmethod
+    def build_output_path(folder, name):
+
+        """
+        Join the output folder and the file name.
+        Returns (path, "") or ("", error text).
+        - The name must not be empty, and must not contain
+          a folder or a character that Windows does not allow.
+        - No extension, or an unknown one: ".mkv" is added.
+        """
+
+        folder = (folder or "").strip()
+        name = (name or "").strip().rstrip(". ")
+
+        if not folder:
+            return "", "Choose an output folder."
+
+        if not name:
+            return "", "Type an output file name."
+
+        bad = set('<>:"/\\|?*')
+
+        if any(
+            char in bad or ord(char) < 32
+            for char in name
+        ):
+            return "", (
+                "The file name must not contain "
+                '< > : " / \\ | ? *'
+            )
+
+        extension = os.path.splitext(name)[1].lower()
+
+        if extension not in (".mkv", ".mp4", ".mov", ".m4v"):
+            name += ".mkv"
+
+        return os.path.join(folder, name), ""
 
     # ========================================================
     # PROBE
@@ -4711,14 +4876,21 @@ class FamilySafeCutter:
 
             return
 
-        if not self.output_file:
+        output_path, output_error = self.build_output_path(
+            self.output_folder_var.get(),
+            self.output_name_var.get()
+        )
+
+        if output_error:
 
             messagebox.showerror(
                 "NO OUTPUT",
-                "Choose an output filename."
+                output_error
             )
 
             return
+
+        self.output_file = output_path
 
         if (
             os.path.abspath(
