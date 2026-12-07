@@ -38,7 +38,7 @@
 - Export progress reporting
 - Export cancellation
 - Prevents overwriting the source video
-- Automatically generates a default output filename
+- Output folder and file name are separate fields. The default is the source folder and `<source name>-fs.mkv`; you can change both. Type `.mp4` or `.mov` at the end of the name for MP4 or MOV output
 - Windows FFmpeg console windows are hidden during processing
 
  ## How It Works
@@ -135,7 +135,7 @@ Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Develo
 7. Repeat the process for additional sections.
 8. Review the cut list.
 9. Select the desired encoding quality. The app shows the expected file size.
-10. Choose the output location if required.
+10. Check the output folder (CHOOSE FOLDER) and the file name. The default name ends with `-fs`.
 11. Start the export.
 12. FamilySafeCutter uses FFmpeg to generate the processed video.
 
@@ -164,7 +164,7 @@ Only major versions are released. Push a tag `vN.0` (for example `v3.0`). Develo
 | `S` | Next subtitle track (or subtitles off) |
 | Double-click a cut | Move the player to 3 seconds before that cut |
 
-The keys do not work while the cursor is in a text field (for example the output path).
+The keys do not work while the cursor is in a text field (for example the output file name).
 
 ## Subtitle Handling
 

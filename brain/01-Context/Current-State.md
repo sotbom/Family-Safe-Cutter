@@ -10,10 +10,10 @@ tags: [state]
 > [!note] Update this note at the end of each work session.
 
 ## 1. Version
-- Version: `2.1` (`APP_VERSION` in `FamilySafeCutter.py`), local tag `v2.1` (not pushed). The window title (`APP_TITLE`) and the header label show `V2.1`.
+- Version: `2.2` (`APP_VERSION` in `FamilySafeCutter.py`), local tag `v2.2` (not pushed). Earlier development version: `v2.1` (merged in pull request #13). The window title (`APP_TITLE`) and the header label show `V2.2`.
 - Last release: `v2.0` (2026-12-06), https://github.com/sotbom/Family-Safe-Cutter/releases/tag/v2.0 . Zip: 234,017,994 bytes (v1.1: 186,093,474 bytes, without mpv).
 - Branch for development: `main`. Each task uses its own branch and pull request ([[ADR-005-Branch-And-PR-Per-Task]]). Claude cloud sessions use `claude/...` branches.
-- Open branch: `feature/ui-ux-refresh` (B-32 to B-37, version 2.1). Not published yet.
+- Open branch: `feature/output-name-and-dark-dropdown` (B-39, B-40, version 2.2). Not published yet. `feature/ui-ux-refresh` (version 2.1) is merged (pull request #13).
 - Builds: `build.yml` runs only the unit tests on each pull request and push to `main` (not for docs-only changes). The exe is built only for a tag `vN.0` or a manual **Run workflow**. A tag `vN.0` starts `release.yml`, which reuses `build.yml` and makes the GitHub Release ([[ADR-008-Build-Workflow-For-Each-Change]], [[ADR-009-Build-Exe-Only-For-Releases]]).
 - Release plan: each development step gets the next version (2.1, 2.2 …) and a local tag only. The last development version becomes 3.0, the next GitHub Release ([[ADR-013-Local-Tags-For-Development-Versions]]).
 
@@ -35,16 +35,16 @@ tags: [state]
 - [x] `build.yml` (tests + test build for each change): green on pull request #9 and on `main`. The new `release.yml`: green for `v2.0` (tests 15 s, build 2 min, release 21 s).
 - [x] LFS cache: the first 2 runs downloaded the LFS files. The release run used the cache (restore 4 s, `git lfs pull` 3 s).
 - [x] License files in the zip (B-10): the build step checked them. The zip was not opened by hand.
+- [x] `feature/ui-ux-refresh` (version 2.1, 2026-12-07, from source): new icon, input field and BROWSE in the header, cut keys C (yellow mark) / X / V / Esc, quality presets with EXPECTED SIZE. Checked by the user ("All works"). Merged in pull request #13.
+- [x] `feature/output-name-and-dark-dropdown` (version 2.2, 2026-12-07, from source): dark quality dropdown, FOLDER / CHOOSE FOLDER and FILE NAME fields with the `-fs` default. Checked by the user ("All works").
 
 ## 3. Automatic tests
-- Unit tests in `tests/` check the quality presets and the expected size (`tests/test_estimate.py`), `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
+- Unit tests in `tests/` check the output folder and name (`tests/test_output_path.py`), the quality presets and the expected size (`tests/test_estimate.py`), `normalize_cuts`, `calculate_kept_segments`, `retime_srt`, `srt_time_to_seconds`, `seconds_to_srt_time`, `is_mp4_family_output`, `terminate_process`, `explorer_select_command`, the player helpers (B-27) and the version value.
 - Run them with `python -m unittest -v`. See [[PROC-002-Run-From-Source]] and [[ADR-006-Standard-Library-Unittest]].
-- Result on 2026-12-07 (branch `feature/ui-ux-refresh`): 125 tests, 122 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
-
-- [x] `feature/ui-ux-refresh` (2026-12-07, from source): new icon, input field and BROWSE in the header, cut keys C (yellow mark) / X / V / Esc, quality presets with EXPECTED SIZE. Checked by the user ("All works").
+- Result on 2026-12-07 (branch `feature/output-name-and-dark-dropdown`): 136 tests, 133 pass, 3 expected failures. The expected failures show the possible defect B-22 and the closed limits B-23 and B-24 (see [[Backlog]]).
 
 ## 4. Not yet verified
-- `feature/ui-ux-refresh`: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
+- Version 2.1: no full export with the new presets in the app. `tools/check_size_estimate.py` compared the estimate with real encodes (B-37). Not checked with a high-bitrate 1080p source (B-38).
 - The new `release.yml` tag filter `v[0-9]+.0` is not tested on GitHub yet (next test: the 3.0 release).
 - CANCEL in the packaged exe. The test used `pythonw.exe` (no console, like the exe), not the exe itself. Check it after the next release.
 - OPEN FOLDER (B-11): the Explorer window was not opened in an automatic test. The user does this test.
@@ -55,6 +55,7 @@ tags: [state]
 ## 5. Recent changes
 | Date | Change | Note |
 |---|---|---|
+| 2026-12-07 | Version 2.2: dark quality dropdown; OUTPUT has separate FOLDER and FILE NAME fields, default `<name>-fs.mkv`; a typed output name is now used (before it was ignored). | [[2026-12-07-Output-Name-And-Dark-Dropdown]] |
 | 2026-12-07 | Version 2.1 (local tag). Development versions get local tags only; `release.yml` starts only for `vN.0`. B-36 (test warnings) and B-37 (size estimate measured and tuned) done. | [[2026-12-07-UI-UX-Refresh]] |
 | 2026-12-07 | UI/UX refresh: new logo and icon, input field in the header, cut keys C (yellow mark, then cut) / X and V (cut to the mark, else to the start or end) / Esc = cancel or undo, quality presets High / Balanced / Low with expected size. | [[2026-12-07-UI-UX-Refresh]] |
 | 2026-12-06 | The exe is built only for a tag `v*` or a manual run. Pull requests run only the unit tests. Docs-only changes start no workflow. | [[2026-12-06-Build-Only-For-Releases]] |
@@ -72,6 +73,6 @@ tags: [state]
 | before | Icon added, pipeline updated, file name and title bar updated. | git log |
 
 ## 6. Next step
-- Publish `feature/ui-ux-refresh` and merge the pull request with GitHub Desktop.
+- Publish `feature/output-name-and-dark-dropdown` and merge the pull request with GitHub Desktop.
 - Download the v2.0 zip and test the exe with [[PROC-005-Manual-Export-Test]] (player, CANCEL, OPEN FOLDER).
 - Later: verify defects B-04 (preview folder stays) and B-05 (Tk call from a worker thread).

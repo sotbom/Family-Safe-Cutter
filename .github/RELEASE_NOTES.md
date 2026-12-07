@@ -2,6 +2,13 @@
 
 > Draft. Development versions since 2.0 add their changes here. The text is used for the 3.0 release.
 
+### New in 2.2
+- **Output folder and file name are separate**: choose the folder with CHOOSE FOLDER, and type the file name.
+  The default name is `<source name>-fs.mkv`. Type `.mp4` or `.mov` at the end for MP4 or MOV.
+  A name typed by hand is now always used (before, only SAVE AS changed the output file).
+- The **quality dropdown** is dark with white text, also when it is open.
+- The export time (elapsed / remaining) is now at the right of the quality row, not on a separate line.
+
 ### New in 2.1
 - **New logo and app icon**: a green timeline bar with a red cut.
 - **Input file in the header**: the path field and BROWSE are now in the top row. This gives more space to the player.
