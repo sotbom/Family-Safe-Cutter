@@ -3,8 +3,11 @@ name: FamilySafeCutter Build
 # Two jobs:
 #   1. "test"  job: syntax check + unit tests (no FFmpeg needed).
 #      Runs for each pull request and push to main (about 15 seconds).
-#   2. "build" job: builds the Windows exe with PyInstaller and
-#      uploads FamilySafeCutter-Windows-x64.zip as a workflow artifact.
+#   2. "build" job: builds the Windows exe with PyInstaller, then
+#      makes the zip and the Windows setup (Inno Setup, Backlog B-20).
+#      It uploads two workflow artifacts:
+#        FamilySafeCutter-Windows-x64   (the zip, portable)
+#        FamilySafeCutter-Setup-x64     (the setup with uninstaller)
 #      Runs ONLY for a release tag "v*" (through release.yml)
 #      or when you click "Run workflow" on the Actions page.
 #
@@ -12,8 +15,8 @@ name: FamilySafeCutter Build
 # (brain/ notes or *.md files) does not start this workflow.
 #
 # This workflow does NOT make a GitHub Release.
-# release.yml calls this workflow (workflow_call) for a tag "v*",
-# and then makes the release from the zip.
+# release.yml calls this workflow (workflow_call) for a tag "vN.0",
+# and then makes the release from the zip and the setup.
 
 on:
   push:
@@ -189,12 +192,15 @@ jobs:
       # BUILD
       # ------------------------------------------------
 
+      # --noupx: do not compress the files with UPX. UPX-packed
+      # files often give false alarms in antivirus programs.
       - name: Build FamilySafeCutter
         shell: cmd
         run: |
           pyinstaller ^
             --clean ^
             --noconfirm ^
+            --noupx ^
             --onedir ^
             --windowed ^
             --name FamilySafeCutter ^
@@ -328,5 +334,69 @@ jobs:
         with:
           name: FamilySafeCutter-Windows-x64
           path: FamilySafeCutter-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      # ------------------------------------------------
+      # WINDOWS SETUP (Inno Setup, Backlog B-20)
+      # ------------------------------------------------
+      # installer\FamilySafeCutter.iss makes
+      # dist\FamilySafeCutter-Setup-x64.exe from dist\FamilySafeCutter.
+      # The version comes from APP_VERSION in FamilySafeCutter.py.
+      # Inno Setup 6 is normally on the windows-latest runner.
+      # If it is not, Chocolatey installs it.
+
+      - name: Build setup (Inno Setup)
+        shell: powershell
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+
+          if (!(Test-Path $iscc)) {
+            Write-Host "Inno Setup not found. Installing it with Chocolatey..."
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+          if (!(Test-Path $iscc)) {
+            Write-Error "ISCC.exe was not found: $iscc"
+            exit 1
+          }
+
+          $source = Get-Content "FamilySafeCutter.py" -Raw -Encoding UTF8
+          $match = [regex]::Match($source, '^APP_VERSION = "([0-9.]+)"', 'Multiline')
+          if (!$match.Success) {
+            Write-Error "APP_VERSION was not found in FamilySafeCutter.py."
+            exit 1
+          }
+          $version = $match.Groups[1].Value
+          Write-Host "Version: $version"
+
+          & $iscc "/DAppVersion=$version" "installer\FamilySafeCutter.iss"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Verify setup
+        shell: powershell
+        run: |
+          $setup = "dist\FamilySafeCutter-Setup-x64.exe"
+          if (!(Test-Path $setup)) {
+            Write-Error "The setup was not created."
+            exit 1
+          }
+
+          $size = (Get-Item $setup).Length
+          Write-Host "Setup created successfully."
+          Write-Host "Size: $size bytes"
+
+          # FFmpeg, ffprobe and mpv alone are much larger than 50 MB.
+          if ($size -lt 50000000) {
+            Write-Error "The setup is too small. Files are missing."
+            exit 1
+          }
+
+      - name: Upload setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FamilySafeCutter-Setup-x64
+          path: dist/FamilySafeCutter-Setup-x64.exe
           if-no-files-found: error
           retention-days: 14
